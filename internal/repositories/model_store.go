@@ -46,13 +46,14 @@ func NewMarketStore(ctx context.Context, logger *slog.Logger) *MarketStore {
 
 func (s *MarketStore) GetTrainResult(
 	ctx context.Context, modelType string) (TrainResult, error) {
-	cachedResult, exists := s.filesKVCache.Get(trainResultKey)
+	cacheKey := fmt.Sprintf("%s-%s", trainResultKey, modelType)
+	cachedResult, exists := s.filesKVCache.Get(cacheKey)
 	if !exists {
-		return s.readTrainResult(ctx, modelType)
+		return s.readTrainResult(ctx, modelType, cacheKey)
 	}
 	trainResult, ok := cachedResult.(TrainResult)
 	if !ok {
-		return s.readTrainResult(ctx, modelType)
+		return s.readTrainResult(ctx, modelType, cacheKey)
 	}
 	return trainResult, nil
 }
@@ -61,7 +62,8 @@ func (s *MarketStore) InvalidateCache() {
 	s.filesKVCache.Clear()
 }
 
-func (s *MarketStore) readTrainResult(ctx context.Context, modelType string) (TrainResult, error) {
+func (s *MarketStore) readTrainResult(
+	ctx context.Context, modelType string, cacheKey string) (TrainResult, error) {
 	var result TrainResult
 	fileKey := fmt.Sprintf("%s/%s/%s", modelDir, modelType, trainResultFilename)
 	object, err := s.r2.GetObject(ctx, &s3.GetObjectInput{
@@ -79,6 +81,6 @@ func (s *MarketStore) readTrainResult(ctx context.Context, modelType string) (Tr
 	if err := json.Unmarshal(payload, &result); err != nil {
 		return result, fmt.Errorf("parse train result: %w", err)
 	}
-	s.filesKVCache.Put(trainResultKey, result)
+	s.filesKVCache.Put(cacheKey, result)
 	return result, nil
 }
