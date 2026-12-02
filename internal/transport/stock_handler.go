@@ -282,5 +282,5 @@ func (h *StockHandler) ValidateFeatureGroup(featureGroup string) error {
 // to the user-facing routes
 func (h *StockHandler) InvalidateCache() *MessageResponse {
 	h.stockStore.InvalidateCache()
-	return &MessageResponse{Message: "LRU Cache cleared."}
+	return &MessageResponse{Message: "Stock Cache cleared."}
 }

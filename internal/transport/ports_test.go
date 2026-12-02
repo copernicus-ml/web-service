@@ -87,6 +87,48 @@ func (m *mockStockStoreRepo) ValidateSymbol(symbol string) bool {
 	return args.Bool(0)
 }
 
+type mockModelStoreRepo struct {
+	mock.Mock
+}
+
+func (m *mockModelStoreRepo) GetTrainResult(
+	ctx context.Context, modelType string) (repositories.TrainResult, error) {
+	args := m.Called(ctx, modelType)
+	if args.Get(0) == nil {
+		return repositories.TrainResult{}, args.Error(1)
+	}
+	return args.Get(0).(repositories.TrainResult), args.Error(1)
+}
+
+func (m *mockModelStoreRepo) InvalidateCache() {
+	m.Called()
+}
+
+var mockTrainResult = repositories.TrainResult{
+	Experiment:      "alpha158_lgbm",
+	TrainingRunID:   "20261202T033255498626Z",
+	TrainSegment:    [2]string{"2019-01-02", "2024-12-20"},
+	ValidateSegment: [2]string{"2025-01-02", "2025-12-22"},
+	BacktestSegment: [2]string{"2026-01-05", "2026-12-01"},
+	Strategy: repositories.BacktestStrategy{
+		TopK:        3,
+		EntryOffset: 1,
+		ExitOffset:  6,
+		InitialCash: 1000,
+		BuyCost:     0,
+		SellCost:    0,
+	},
+	Summary: repositories.BacktestSummary{
+		MeanIC:               0.0171,
+		MeanRankIC:           0.0094,
+		TotalReturn:          0.4906,
+		AnualizedReturn:      0.5516,
+		AnualizedVolatility:  0.4799,
+		MaxDrawdown:          -0.262,
+		TotalTransactionCost: 0,
+	},
+}
+
 var mockStockPctChanges = []repositories.StockPctChange{
 	{
 		Symbol:       "AAPL",

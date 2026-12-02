@@ -79,11 +79,15 @@ func main() {
 		logger.Error(err.Error())
 		os.Exit(1)
 	}
+	modelStore := repositories.NewMarketStore(ctx, logger)
 
 	// init handlers
 	stockHandler := transport.NewStockStoreHandler(stockStore, logger)
+	modelHandler := transport.NewModelHandler(modelStore, logger)
+	// modelHandler := transpp
 	transport.SetupStoreRoutes(router, stockHandler)
-	transport.SetupInternalRoutes(router, stockHandler)
+	transport.SetupModelRoutes(router, modelHandler)
+	transport.SetupInternalRoutes(router, stockHandler, modelHandler)
 
 	protectedRouter := clerkhttp.WithHeaderAuthorization(
 		clerkhttp.AuthorizedPartyMatches(origins...),

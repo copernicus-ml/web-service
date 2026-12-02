@@ -169,14 +169,12 @@ func TestValidateFeatureGroup(t *testing.T) {
 }
 
 // test invalidate cache response
-func TestInvalidateCache(t *testing.T) {
+func TestStockInvalidateCache(t *testing.T) {
 	t.Parallel()
 	mockStore, storeHandler := getStockStoreHandler()
 	mockStore.On("InvalidateCache").Return().Once()
-
 	response := storeHandler.InvalidateCache()
-
-	assert.Equal(t, "LRU Cache cleared.", response.Message)
+	assert.Equal(t, "Stock Cache cleared.", response.Message)
 	mockStore.AssertExpectations(t)
 }
 
