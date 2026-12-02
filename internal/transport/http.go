@@ -119,10 +119,29 @@ func SetupStoreRoutes(router *gin.Engine, stockHandler *StockHandler) {
 	}
 }
 
-func SetupInternalRoutes(router *gin.Engine, stockHandler *StockHandler) {
+func SetupModelRoutes(router *gin.Engine, modelHandler *ModelHandler) {
+	modelGroup := router.Group("/model", SessionClaimMiddleware())
+	// model/result
+	modelGroup.GET("/result", func(c *gin.Context) {
+		modelType := c.Query("type")
+		if err := ValidateModelType(modelType); err != nil {
+			Fail(c, http.StatusBadRequest, err.Error())
+			return
+		}
+		response, err := modelHandler.GetTrainResult(c.Request.Context(), modelType)
+		if err != nil {
+			Fail(c, http.StatusInternalServerError, err.Error())
+			return
+		}
+		OK(c, response)
+	})
+}
+
+func SetupInternalRoutes(router *gin.Engine, stockHandler *StockHandler, modelHandler *ModelHandler) {
 	internalGroup := router.Group("/internal", InternalServiceMiddleware())
 	internalGroup.GET("/clear-lru", func(c *gin.Context) {
-		response := stockHandler.InvalidateCache()
-		OK(c, response)
+		stockMessage := stockHandler.InvalidateCache()
+		modelMessage := modelHandler.InvalidateCache()
+		OK(c, stockMessage.Message+modelMessage.Message)
 	})
 }

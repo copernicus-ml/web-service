@@ -402,3 +402,60 @@ func toIndustryPctChangeResponse(raw []repositories.IndustryPctChange) []Industr
 	}
 	return response
 }
+
+// schemas for model dto
+type BacktestStrategy struct {
+	TopK        int     `json:"top_k"`
+	EntryOffset int     `json:"entry_offset"`
+	ExitOffset  int     `json:"exit_offset"`
+	InitialCash float32 `json:"initial_cash"`
+	BuyCost     float32 `json:"buy_cost"`
+	SellCost    float32 `json:"sell_cost"`
+}
+
+type BacktestSummary struct {
+	MeanIC               float32 `json:"mean_ic"`
+	MeanRankIC           float32 `json:"mean_rank_ic"`
+	TotalReturn          float32 `json:"total_return"`
+	AnualizedReturn      float32 `json:"anualized_return"`
+	AnualizedVolatility  float32 `json:"anualized_volatility"`
+	MaxDrawdown          float32 `json:"max_drawdown"`
+	TotalTransactionCost float32 `json:"total_transaction_cost"`
+}
+
+type TrainResultResponse struct {
+	Experiment      string           `json:"experiment"`
+	TrainingRunID   string           `json:"training_run_id"`
+	TrainSegment    [2]string        `json:"train_segment"`
+	ValidateSegment [2]string        `json:"validate_segment"`
+	BacktestSegment [2]string        `json:"backtest_segment"`
+	Strategy        BacktestStrategy `json:"strategy"`
+	Summary         BacktestSummary  `json:"summary"`
+}
+
+func toTrainResultResponse(raw repositories.TrainResult) *TrainResultResponse {
+	return &TrainResultResponse{
+		Experiment:      raw.Experiment,
+		TrainingRunID:   raw.TrainingRunID,
+		TrainSegment:    raw.TrainSegment,
+		ValidateSegment: raw.ValidateSegment,
+		BacktestSegment: raw.BacktestSegment,
+		Strategy: BacktestStrategy{
+			TopK:        raw.Strategy.TopK,
+			EntryOffset: raw.Strategy.EntryOffset,
+			ExitOffset:  raw.Strategy.ExitOffset,
+			InitialCash: raw.Strategy.InitialCash,
+			BuyCost:     raw.Strategy.BuyCost,
+			SellCost:    raw.Strategy.SellCost,
+		},
+		Summary: BacktestSummary{
+			MeanIC:               raw.Summary.MeanIC,
+			MeanRankIC:           raw.Summary.MeanRankIC,
+			TotalReturn:          raw.Summary.TotalReturn,
+			AnualizedReturn:      raw.Summary.AnualizedReturn,
+			AnualizedVolatility:  raw.Summary.AnualizedVolatility,
+			MaxDrawdown:          raw.Summary.MaxDrawdown,
+			TotalTransactionCost: raw.Summary.TotalTransactionCost,
+		},
+	}
+}

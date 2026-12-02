@@ -8,22 +8,14 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"os"
 	"sort"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
-	"github.com/aws/aws-sdk-go-v2/config"
-	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/parquet-go/parquet-go"
 )
 
 const (
-	r2AccessKeyIDEnv        = "R2_ACCESS_KEY_ID"
-	r2SecretAccessKeyEnv    = "R2_SECRET_ACCESS_KEY"
-	r2EndpointEnv           = "R2_ENDPOINT"
-	r2BucketEnv             = "R2_BUCKET_NAME"
-	goEnv                   = "GO_ENV"
 	metaDir                 = "meta"
 	stockDir                = "stock"
 	featureDir              = "feature"
@@ -41,7 +33,6 @@ type StockStore struct {
 	r2             *s3.Client
 	logger         *slog.Logger
 	bucket         string
-	runtimeEnv     string
 	inMemStockList map[string]StockInfo
 	stockCache     *LRUCache[string, []StockPrice]
 	featureCache   *LRUCache[string, []StockFeature]
@@ -49,39 +40,7 @@ type StockStore struct {
 }
 
 func NewStockStore(ctx context.Context, runtimeEnv string, logger *slog.Logger) (*StockStore, error) {
-	// read env variables
-	var r2AccessKeyID, r2SecretAccessKey, r2Endpoint, r2BucketName string
-	if r2AccessKeyID = os.Getenv(r2AccessKeyIDEnv); len(r2AccessKeyID) == 0 {
-		return nil, fmt.Errorf("%s shouldn't be an empty string", r2AccessKeyIDEnv)
-	}
-	if r2SecretAccessKey = os.Getenv(r2SecretAccessKeyEnv); len(r2SecretAccessKey) == 0 {
-		return nil, fmt.Errorf("%s shouldn't be an empty string", r2SecretAccessKeyEnv)
-	}
-	if r2Endpoint = os.Getenv(r2EndpointEnv); len(r2Endpoint) == 0 {
-		return nil, fmt.Errorf("%s shouldn't be an empty string", r2EndpointEnv)
-	}
-	if r2BucketName = os.Getenv(r2BucketEnv); len(r2BucketName) == 0 {
-		return nil, fmt.Errorf("%s shouldn't be an empty string", r2BucketEnv)
-	}
-	// init connection to r2 storage
-	cfg, err := config.LoadDefaultConfig(
-		ctx,
-		config.WithRegion("auto"),
-		config.WithCredentialsProvider(
-			credentials.NewStaticCredentialsProvider(
-				r2AccessKeyID, r2SecretAccessKey, "",
-			),
-		),
-	)
-	if err != nil {
-		return nil, fmt.Errorf("failed to load R2 storage config: %w", err)
-	}
-	r2 := s3.NewFromConfig(cfg, func(o *s3.Options) {
-		o.BaseEndpoint = aws.String(r2Endpoint)
-	})
-	if r2 == nil {
-		return nil, fmt.Errorf("failed to create r2 client")
-	}
+	r2, r2BucketName := GetR2Client(ctx, logger)
 	// load in-memory stock list
 	stockList, err := loadStockList(ctx, r2, r2BucketName, runtimeEnv, logger)
 	if err != nil {
@@ -93,7 +52,6 @@ func NewStockStore(ctx context.Context, runtimeEnv string, logger *slog.Logger) 
 	fileKVCache := NewSimpleKVCache()
 	return &StockStore{
 		r2:             r2,
-		runtimeEnv:     runtimeEnv,
 		bucket:         r2BucketName,
 		inMemStockList: stockList,
 		logger:         logger,

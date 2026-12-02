@@ -9,11 +9,16 @@ import (
 type StockStoreRepo interface {
 	GetStockInfo(ticker string) (*repositories.StockInfo, error)
 	GetStockList() map[string]repositories.StockInfo
-	InvalidateCache()
 	ReadFeatures(ctx context.Context, ticker string) ([]repositories.StockFeature, error)
 	ReadIndustryPctChanges(ctx context.Context) ([]repositories.IndustryPctChange, error)
 	ReadStock(ctx context.Context, ticker string) ([]repositories.StockPrice, error)
 	ReadStockDayPctChanges(ctx context.Context) ([]repositories.StockPctChange, error)
 	ReadStockPctChangesMap(ctx context.Context) (repositories.StockPctChangeMap, error)
 	ValidateSymbol(symbol string) bool
+	InvalidateCache()
+}
+
+type ModelStoreRepo interface {
+	GetTrainResult(ctx context.Context, modelType string) (repositories.TrainResult, error)
+	InvalidateCache()
 }
