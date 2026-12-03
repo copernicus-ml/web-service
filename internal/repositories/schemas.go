@@ -174,3 +174,16 @@ type TrainResult struct {
 	Strategy        BacktestStrategy `json:"strategy"`
 	Summary         BacktestSummary  `json:"summary"`
 }
+
+type BacktestRecord struct {
+	Date            string  `csv:"date"`
+	Cash            float32 `csv:"cash"`
+	MarketValue     float32 `csv:"market_value"`
+	Equity          float32 `csv:"equity"`
+	TransactionCost float32 `csv:"transaction_cost"`
+	NetReturn       float32 `csv:"net_return"`
+	Nav             float32 `csv:"nav"`
+	Drawdown        float32 `csv:"drawdown"`
+}
+
+type BacktestReport = []BacktestRecord

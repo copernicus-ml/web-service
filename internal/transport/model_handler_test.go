@@ -48,6 +48,54 @@ func TestModelHandlerGetTrainResult(t *testing.T) {
 	}
 }
 
+func TestModelHandlerGetBacktestReport(t *testing.T) {
+	t.Parallel()
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	wantReport := make(BacktestReportResponse, 0, len(mockBacktestReport))
+	for _, row := range mockBacktestReport {
+		record := BacktestRecord(row)
+		wantReport = append(wantReport, &record)
+	}
+
+	tests := []struct {
+		name       string
+		modelType  string
+		report     repositories.BacktestReport
+		storeError error
+		want       BacktestReportResponse
+	}{
+		{
+			name:      "maps the repository report in order",
+			modelType: repositories.ModelType.Main,
+			report:    mockBacktestReport,
+			want:      wantReport,
+		},
+		{
+			name:      "returns an empty report",
+			modelType: repositories.ModelType.Experimental,
+			report:    repositories.BacktestReport{},
+			want:      BacktestReportResponse{},
+		},
+		{
+			name:       "propagates repository errors",
+			modelType:  repositories.ModelType.Main,
+			storeError: errors.New("backtest report unavailable"),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			store := new(mockModelStoreRepo)
+			handler := NewModelHandler(store, logger)
+			ctx := t.Context()
+			store.On("GetBacktestReport", ctx, tt.modelType).Return(tt.report, tt.storeError).Once()
+			response, err := handler.GetBacktestReport(ctx, tt.modelType)
+			store.AssertExpectations(t)
+			assert.ErrorIs(t, err, tt.storeError)
+			assert.Equal(t, tt.want, response)
+		})
+	}
+}
+
 func TestModelInvalidateCache(t *testing.T) {
 	t.Parallel()
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))

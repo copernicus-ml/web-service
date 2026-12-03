@@ -121,6 +121,7 @@ func SetupStoreRoutes(router *gin.Engine, stockHandler *StockHandler) {
 
 func SetupModelRoutes(router *gin.Engine, modelHandler *ModelHandler) {
 	modelGroup := router.Group("/model", SessionClaimMiddleware())
+
 	// model/result
 	modelGroup.GET("/result", func(c *gin.Context) {
 		modelType := c.Query("type")
@@ -129,6 +130,21 @@ func SetupModelRoutes(router *gin.Engine, modelHandler *ModelHandler) {
 			return
 		}
 		response, err := modelHandler.GetTrainResult(c.Request.Context(), modelType)
+		if err != nil {
+			Fail(c, http.StatusInternalServerError, err.Error())
+			return
+		}
+		OK(c, response)
+	})
+
+	// model/report
+	modelGroup.GET("/report", func(c *gin.Context) {
+		modelType := c.Query("type")
+		if err := ValidateModelType(modelType); err != nil {
+			Fail(c, http.StatusBadRequest, err.Error())
+			return
+		}
+		response, err := modelHandler.GetBacktestReport(c.Request.Context(), modelType)
 		if err != nil {
 			Fail(c, http.StatusInternalServerError, err.Error())
 			return
