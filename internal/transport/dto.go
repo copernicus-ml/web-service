@@ -467,3 +467,43 @@ func toBacktestReportResponse(
 	}
 	return response
 }
+
+type TradeRecord struct {
+	Date       string  `json:"date"`
+	SignalDate string  `json:"signal_date"`
+	Instrument string  `json:"instrument"`
+	Side       string  `json:"side"`
+	Quantity   float32 `json:"quantity"`
+	Price      float32 `json:"price"`
+	Notional   float32 `json:"notional"`
+	Cost       float32 `json:"cost"`
+}
+
+type TradeHistoryResponse []*TradeRecord
+
+func toTradeHistoryResponse(
+	raw repositories.TradeHistory) TradeHistoryResponse {
+	response := make(TradeHistoryResponse, len(raw))
+	for i, record := range raw {
+		parsedRecord := TradeRecord(record)
+		response[i] = &parsedRecord
+	}
+	return response
+}
+
+type ICRecord struct {
+	Date   string  `json:"date"`
+	IC     float32 `json:"ic"`
+	RankIC float32 `json:"rank_ic"`
+}
+
+type SignalMetricsResponse []*ICRecord
+
+func toSignalMetrics(raw repositories.SignalMetrics) SignalMetricsResponse {
+	response := make(SignalMetricsResponse, len(raw))
+	for i, record := range raw {
+		parsedRecord := ICRecord(record)
+		response[i] = &parsedRecord
+	}
+	return response
+}

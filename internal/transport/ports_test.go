@@ -109,6 +109,24 @@ func (m *mockModelStoreRepo) GetBacktestReport(
 	return args.Get(0).(repositories.BacktestReport), args.Error(1)
 }
 
+func (m *mockModelStoreRepo) GetTradeHistory(
+	ctx context.Context, modelType string) (repositories.TradeHistory, error) {
+	args := m.Called(ctx, modelType)
+	if args.Get(0) == nil {
+		return repositories.TradeHistory{}, args.Error(1)
+	}
+	return args.Get(0).(repositories.TradeHistory), args.Error(1)
+}
+
+func (m *mockModelStoreRepo) GetSignalMetrics(
+	ctx context.Context, modelType string) (repositories.SignalMetrics, error) {
+	args := m.Called(ctx, modelType)
+	if args.Get(0) == nil {
+		return repositories.SignalMetrics{}, args.Error(1)
+	}
+	return args.Get(0).(repositories.SignalMetrics), args.Error(1)
+}
+
 func (m *mockModelStoreRepo) InvalidateCache() {
 	m.Called()
 }
@@ -169,6 +187,34 @@ var mockBacktestReport = repositories.BacktestReport{
 		Nav:             0.984,
 		Drawdown:        -0.04,
 	},
+}
+
+var mockTradeHistory = repositories.TradeHistory{
+	{
+		Date:       "2026-01-06",
+		SignalDate: "2026-01-05",
+		Instrument: "AAPL",
+		Side:       "buy",
+		Quantity:   2,
+		Price:      125,
+		Notional:   250,
+		Cost:       0.50,
+	},
+	{
+		Date:       "2026-01-13",
+		SignalDate: "2026-01-05",
+		Instrument: "AAPL",
+		Side:       "sell",
+		Quantity:   2,
+		Price:      130,
+		Notional:   260,
+		Cost:       0.52,
+	},
+}
+
+var mockSignalMetrics = repositories.SignalMetrics{
+	{Date: "2026-01-05", IC: 0.12, RankIC: 0.08},
+	{Date: "2026-01-06", IC: -0.04, RankIC: 0.02},
 }
 
 var mockStockPctChanges = []repositories.StockPctChange{

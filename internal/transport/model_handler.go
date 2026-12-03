@@ -39,6 +39,24 @@ func (h *ModelHandler) GetBacktestReport(
 	return toBacktestReportResponse(report), nil
 }
 
+func (h *ModelHandler) GetTradeHistory(
+	ctx context.Context, modelType string) (TradeHistoryResponse, error) {
+	history, err := h.modelStore.GetTradeHistory(ctx, modelType)
+	if err != nil {
+		return nil, err
+	}
+	return toTradeHistoryResponse(history), nil
+}
+
+func (h *ModelHandler) GetSignalMetrics(
+	ctx context.Context, modelType string) (SignalMetricsResponse, error) {
+	metrics, err := h.modelStore.GetSignalMetrics(ctx, modelType)
+	if err != nil {
+		return nil, err
+	}
+	return toSignalMetrics(metrics), nil
+}
+
 func (h *ModelHandler) InvalidateCache() *MessageResponse {
 	h.modelStore.InvalidateCache()
 	return &MessageResponse{Message: "Model Cache cleared."}
