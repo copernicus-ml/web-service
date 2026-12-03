@@ -51,12 +51,7 @@ func TestModelHandlerGetTrainResult(t *testing.T) {
 func TestModelHandlerGetBacktestReport(t *testing.T) {
 	t.Parallel()
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	wantReport := make(BacktestReportResponse, 0, len(mockBacktestReport))
-	for _, row := range mockBacktestReport {
-		record := BacktestRecord(row)
-		wantReport = append(wantReport, &record)
-	}
-
+	wantReport := toBacktestReportResponse(mockBacktestReport)
 	tests := []struct {
 		name       string
 		modelType  string
@@ -96,6 +91,94 @@ func TestModelHandlerGetBacktestReport(t *testing.T) {
 	}
 }
 
+func TestModelHandlerGetTradeHistory(t *testing.T) {
+	t.Parallel()
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	wantHistory := toTradeHistoryResponse(mockTradeHistory)
+
+	tests := []struct {
+		name       string
+		modelType  string
+		history    repositories.TradeHistory
+		storeError error
+		want       TradeHistoryResponse
+	}{
+		{
+			name:      "maps the repository trade history in order",
+			modelType: repositories.ModelType.Main,
+			history:   mockTradeHistory,
+			want:      wantHistory,
+		},
+		{
+			name:      "returns an empty trade history",
+			modelType: repositories.ModelType.Experimental,
+			history:   repositories.TradeHistory{},
+			want:      TradeHistoryResponse{},
+		},
+		{
+			name:       "propagates repository errors",
+			modelType:  repositories.ModelType.Main,
+			storeError: errors.New("trade history unavailable"),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			store := new(mockModelStoreRepo)
+			handler := NewModelHandler(store, logger)
+			ctx := t.Context()
+			store.On("GetTradeHistory", ctx, tt.modelType).Return(tt.history, tt.storeError).Once()
+			response, err := handler.GetTradeHistory(ctx, tt.modelType)
+			store.AssertExpectations(t)
+			assert.ErrorIs(t, err, tt.storeError)
+			assert.Equal(t, tt.want, response)
+		})
+	}
+}
+
+func TestModelHandlerGetSignalMetrics(t *testing.T) {
+	t.Parallel()
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	wantMetrics := toSignalMetrics(mockSignalMetrics)
+
+	tests := []struct {
+		name       string
+		modelType  string
+		metrics    repositories.SignalMetrics
+		storeError error
+		want       SignalMetricsResponse
+	}{
+		{
+			name:      "maps the repository signal metrics in order",
+			modelType: repositories.ModelType.Main,
+			metrics:   mockSignalMetrics,
+			want:      wantMetrics,
+		},
+		{
+			name:      "returns empty signal metrics",
+			modelType: repositories.ModelType.Experimental,
+			metrics:   repositories.SignalMetrics{},
+			want:      SignalMetricsResponse{},
+		},
+		{
+			name:       "propagates repository errors",
+			modelType:  repositories.ModelType.Main,
+			storeError: errors.New("signal metrics unavailable"),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			store := new(mockModelStoreRepo)
+			handler := NewModelHandler(store, logger)
+			ctx := t.Context()
+			store.On("GetSignalMetrics", ctx, tt.modelType).Return(tt.metrics, tt.storeError).Once()
+			response, err := handler.GetSignalMetrics(ctx, tt.modelType)
+			store.AssertExpectations(t)
+			assert.ErrorIs(t, err, tt.storeError)
+			assert.Equal(t, tt.want, response)
+		})
+	}
+}
+
 func TestModelInvalidateCache(t *testing.T) {
 	t.Parallel()
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -109,7 +192,6 @@ func TestModelInvalidateCache(t *testing.T) {
 
 func TestValidateModelType(t *testing.T) {
 	t.Parallel()
-
 	tests := []struct {
 		name        string
 		modelType   string

@@ -186,4 +186,25 @@ type BacktestRecord struct {
 	Drawdown        float32 `csv:"drawdown"`
 }
 
-type BacktestReport = []BacktestRecord
+type BacktestReport []BacktestRecord
+
+type TradeRecord struct {
+	Date       string  `csv:"date"`
+	SignalDate string  `csv:"signal_date"`
+	Instrument string  `csv:"instrument"`
+	Side       string  `csv:"side"`
+	Quantity   float32 `csv:"quantity"`
+	Price      float32 `csv:"price"`
+	Notional   float32 `csv:"notional"`
+	Cost       float32 `csv:"cost"`
+}
+
+type TradeHistory []TradeRecord
+
+type ICRecord struct {
+	Date   string  `csv:"date"`
+	IC     float32 `csv:"ic"`
+	RankIC float32 `csv:"rank_ic"`
+}
+
+type SignalMetrics []ICRecord

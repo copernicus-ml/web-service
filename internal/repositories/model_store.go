@@ -25,9 +25,13 @@ const (
 	modelDir               = "model"
 	trainResultFilename    = "result.json"
 	backtestReportFilename = "report.csv"
+	tradeHistoryFilename   = "trades.csv"
+	signalMetricsFilename  = "signal_metrics.csv"
 
 	trainResultKey    = "train_result"
 	backtestReportKey = "backtest_report"
+	tradeHistoryKey   = "trade_history"
+	signalMetricsKey  = "signal_metrics"
 
 	loggerPath = "internal/repositories/model_store/"
 )
@@ -66,16 +70,89 @@ func (s *MarketStore) GetTrainResult(
 
 func (s *MarketStore) GetBacktestReport(
 	ctx context.Context, modelType string) (BacktestReport, error) {
+	funcLogger := s.logger.With("path", loggerPath+"GetBacktestReport")
 	cacheKey := fmt.Sprintf("%s-%s", backtestReportKey, modelType)
 	cachedResult, exists := s.filesKVCache.Get(cacheKey)
 	if !exists {
-		return s.readBacktestReport(ctx, modelType, cacheKey)
+		report, err := readCSV[BacktestReport](
+			ctx, s.bucket, modelType, backtestReportFilename)
+		if err != nil {
+			funcLogger.Error("get backtest report", "error", err)
+			return nil, err
+		}
+		s.filesKVCache.Put(cacheKey, report)
+		return report, nil
 	}
 	report, ok := cachedResult.(BacktestReport)
 	if !ok {
-		return s.readBacktestReport(ctx, modelType, cacheKey)
+		report, err := readCSV[BacktestReport](
+			ctx, s.bucket, modelType, backtestReportFilename)
+		if err != nil {
+			funcLogger.Error("get backtest report", "error", err)
+			return nil, err
+		}
+		s.filesKVCache.Put(cacheKey, report)
+		return report, nil
 	}
 	return report, nil
+}
+
+func (s *MarketStore) GetTradeHistory(
+	ctx context.Context, modelType string) (TradeHistory, error) {
+	funcLogger := s.logger.With("path", loggerPath+"GetTradeHistory")
+	cacheKey := fmt.Sprintf("%s-%s", tradeHistoryKey, modelType)
+	cachedResult, exists := s.filesKVCache.Get(cacheKey)
+	if !exists {
+		history, err := readCSV[TradeHistory](
+			ctx, s.bucket, modelType, tradeHistoryFilename)
+		if err != nil {
+			funcLogger.Error("get trade history", "error", err)
+			return nil, err
+		}
+		s.filesKVCache.Put(cacheKey, history)
+		return history, nil
+	}
+	history, ok := cachedResult.(TradeHistory)
+	if !ok {
+		history, err := readCSV[TradeHistory](
+			ctx, s.bucket, modelType, tradeHistoryFilename)
+		if err != nil {
+			funcLogger.Error("get trade history", "error", err)
+			return nil, err
+		}
+		s.filesKVCache.Put(cacheKey, history)
+		return history, nil
+	}
+	return history, nil
+}
+
+func (s *MarketStore) GetSignalMetrics(
+	ctx context.Context, modelType string) (SignalMetrics, error) {
+	funcLogger := s.logger.With("path", loggerPath+"GetSignalMetrics")
+	cacheKey := fmt.Sprintf("%s-%s", signalMetricsKey, modelType)
+	cachedResult, exists := s.filesKVCache.Get(cacheKey)
+	if !exists {
+		metrics, err := readCSV[SignalMetrics](
+			ctx, s.bucket, modelType, signalMetricsFilename)
+		if err != nil {
+			funcLogger.Error("get signal metrics", "error", err)
+			return nil, err
+		}
+		s.filesKVCache.Put(cacheKey, metrics)
+		return metrics, nil
+	}
+	metrics, ok := cachedResult.(SignalMetrics)
+	if !ok {
+		metrics, err := readCSV[SignalMetrics](
+			ctx, s.bucket, modelType, signalMetricsFilename)
+		if err != nil {
+			funcLogger.Error("get signal metrics", "error", err)
+			return nil, err
+		}
+		s.filesKVCache.Put(cacheKey, metrics)
+		return metrics, nil
+	}
+	return metrics, nil
 }
 
 // ========== private methods ==========
@@ -111,31 +188,26 @@ func (s *MarketStore) readTrainResult(
 	return result, nil
 }
 
-func (s *MarketStore) readBacktestReport(
-	ctx context.Context, modelType string, cacheKey string) (BacktestReport, error) {
-	funcLogger := s.logger.With("path", loggerPath+"readBacktestReport")
-	fileKey := fmt.Sprintf("%s/%s/%s", modelDir, modelType, backtestReportFilename)
+func readCSV[T any](ctx context.Context, bucket, modelType, filename string) (T, error) {
+	var zero T
+	fileKey := fmt.Sprintf("%s/%s/%s", modelDir, modelType, filename)
 	object, err := r2.GetObject(ctx, &s3.GetObjectInput{
-		Bucket: aws.String(s.bucket),
+		Bucket: aws.String(bucket),
 		Key:    aws.String(fileKey),
 	})
 	if err != nil {
-		funcLogger.Error("read backtest report", "error", err)
-		return nil, fmt.Errorf("read backtest report object: %w", err)
+		return zero, fmt.Errorf("read object: %w", err)
 	}
 	defer object.Body.Close()
 	// parse csv
 	r := csv.NewReader(object.Body)
 	decoder, err := csvutil.NewDecoder(r)
 	if err != nil {
-		funcLogger.Error("create csv decoder", "error", err)
-		return nil, fmt.Errorf("create csv decoder: %w", err)
+		return zero, fmt.Errorf("create csv decoder: %w", err)
 	}
-	report := BacktestReport{}
-	if err := decoder.Decode(&report); err != nil && err != io.EOF {
-		funcLogger.Error("decode backtest report", "error", err)
-		return nil, fmt.Errorf("decode backtest report: %w", err)
+	var result T
+	if err := decoder.Decode(&result); err != nil && err != io.EOF {
+		return zero, fmt.Errorf("decode data: %w", err)
 	}
-	s.filesKVCache.Put(cacheKey, report)
-	return report, nil
+	return result, nil
 }
