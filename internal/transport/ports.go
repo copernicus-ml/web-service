@@ -20,5 +20,6 @@ type StockStoreRepo interface {
 
 type ModelStoreRepo interface {
 	GetTrainResult(ctx context.Context, modelType string) (repositories.TrainResult, error)
+	GetBacktestReport(ctx context.Context, modelType string) (repositories.BacktestReport, error)
 	InvalidateCache()
 }

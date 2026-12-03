@@ -100,6 +100,15 @@ func (m *mockModelStoreRepo) GetTrainResult(
 	return args.Get(0).(repositories.TrainResult), args.Error(1)
 }
 
+func (m *mockModelStoreRepo) GetBacktestReport(
+	ctx context.Context, modelType string) (repositories.BacktestReport, error) {
+	args := m.Called(ctx, modelType)
+	if args.Get(0) == nil {
+		return repositories.BacktestReport{}, args.Error(1)
+	}
+	return args.Get(0).(repositories.BacktestReport), args.Error(1)
+}
+
 func (m *mockModelStoreRepo) InvalidateCache() {
 	m.Called()
 }
@@ -126,6 +135,39 @@ var mockTrainResult = repositories.TrainResult{
 		AnualizedVolatility:  0.4799,
 		MaxDrawdown:          -0.262,
 		TotalTransactionCost: 0,
+	},
+}
+
+var mockBacktestReport = repositories.BacktestReport{
+	{
+		Date:            "2026-01-05",
+		Cash:            1000,
+		MarketValue:     0,
+		Equity:          1000,
+		TransactionCost: 0,
+		NetReturn:       0,
+		Nav:             1,
+		Drawdown:        0,
+	},
+	{
+		Date:            "2026-01-06",
+		Cash:            200,
+		MarketValue:     825,
+		Equity:          1025,
+		TransactionCost: 1.50,
+		NetReturn:       0.025,
+		Nav:             1.025,
+		Drawdown:        0,
+	},
+	{
+		Date:            "2026-01-07",
+		Cash:            215,
+		MarketValue:     769,
+		Equity:          984,
+		TransactionCost: 0.75,
+		NetReturn:       -0.04,
+		Nav:             0.984,
+		Drawdown:        -0.04,
 	},
 }
 

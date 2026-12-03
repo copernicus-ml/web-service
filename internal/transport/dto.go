@@ -440,22 +440,30 @@ func toTrainResultResponse(raw repositories.TrainResult) *TrainResultResponse {
 		TrainSegment:    raw.TrainSegment,
 		ValidateSegment: raw.ValidateSegment,
 		BacktestSegment: raw.BacktestSegment,
-		Strategy: BacktestStrategy{
-			TopK:        raw.Strategy.TopK,
-			EntryOffset: raw.Strategy.EntryOffset,
-			ExitOffset:  raw.Strategy.ExitOffset,
-			InitialCash: raw.Strategy.InitialCash,
-			BuyCost:     raw.Strategy.BuyCost,
-			SellCost:    raw.Strategy.SellCost,
-		},
-		Summary: BacktestSummary{
-			MeanIC:               raw.Summary.MeanIC,
-			MeanRankIC:           raw.Summary.MeanRankIC,
-			TotalReturn:          raw.Summary.TotalReturn,
-			AnualizedReturn:      raw.Summary.AnualizedReturn,
-			AnualizedVolatility:  raw.Summary.AnualizedVolatility,
-			MaxDrawdown:          raw.Summary.MaxDrawdown,
-			TotalTransactionCost: raw.Summary.TotalTransactionCost,
-		},
+		Strategy:        BacktestStrategy(raw.Strategy),
+		Summary:         BacktestSummary(raw.Summary),
 	}
+}
+
+type BacktestRecord struct {
+	Date            string  `json:"date"`
+	Cash            float32 `json:"cash"`
+	MarketValue     float32 `json:"market_value"`
+	Equity          float32 `json:"equity"`
+	TransactionCost float32 `json:"transaction_cost"`
+	NetReturn       float32 `json:"net_return"`
+	Nav             float32 `json:"nav"`
+	Drawdown        float32 `json:"drawdown"`
+}
+
+type BacktestReportResponse []*BacktestRecord
+
+func toBacktestReportResponse(
+	raw repositories.BacktestReport) BacktestReportResponse {
+	response := make(BacktestReportResponse, len(raw))
+	for i, record := range raw {
+		parsedRecord := BacktestRecord(record)
+		response[i] = &parsedRecord
+	}
+	return response
 }

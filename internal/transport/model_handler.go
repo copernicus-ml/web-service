@@ -23,13 +23,20 @@ func NewModelHandler(
 
 func (h *ModelHandler) GetTrainResult(
 	ctx context.Context, modelType string) (*TrainResultResponse, error) {
-	funcLogger := h.logger.With("path", "internal/transport/model_handler.go/GetTrainResult")
 	trainResult, err := h.modelStore.GetTrainResult(ctx, modelType)
 	if err != nil {
-		funcLogger.Error("get train result", "error", err)
 		return nil, err
 	}
 	return toTrainResultResponse(trainResult), nil
+}
+
+func (h *ModelHandler) GetBacktestReport(
+	ctx context.Context, modelType string) (BacktestReportResponse, error) {
+	report, err := h.modelStore.GetBacktestReport(ctx, modelType)
+	if err != nil {
+		return nil, err
+	}
+	return toBacktestReportResponse(report), nil
 }
 
 func (h *ModelHandler) InvalidateCache() *MessageResponse {
