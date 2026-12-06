@@ -122,14 +122,14 @@ func SetupStoreRoutes(router *gin.Engine, stockHandler *StockHandler) {
 func SetupModelRoutes(router *gin.Engine, modelHandler *ModelHandler) {
 	modelGroup := router.Group("/model", SessionClaimMiddleware())
 
-	// model/result
-	modelGroup.GET("/result", func(c *gin.Context) {
+	// model/info
+	modelGroup.GET("/info", func(c *gin.Context) {
 		modelType := c.Query("type")
 		if err := ValidateModelType(modelType); err != nil {
 			Fail(c, http.StatusBadRequest, err.Error())
 			return
 		}
-		response, err := modelHandler.GetTrainResult(c.Request.Context(), modelType)
+		response, err := modelHandler.GetModelInfo(c.Request.Context(), modelType)
 		if err != nil {
 			Fail(c, http.StatusInternalServerError, err.Error())
 			return
