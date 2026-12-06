@@ -21,7 +21,7 @@ func NewModelHandler(
 	}
 }
 
-func (h *ModelHandler) GetTrainResult(
+func (h *ModelHandler) GetModelInfo(
 	ctx context.Context, modelType string) (*TrainResultResponse, error) {
 	trainResult, err := h.modelStore.GetTrainResult(ctx, modelType)
 	if err != nil {

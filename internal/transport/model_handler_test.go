@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestModelHandlerGetTrainResult(t *testing.T) {
+func TestModelHandlerGetModelInfo(t *testing.T) {
 	t.Parallel()
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	store := new(mockModelStoreRepo)
@@ -40,7 +40,7 @@ func TestModelHandlerGetTrainResult(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := t.Context()
 			store.On("GetTrainResult", ctx, tt.modelType).Return(tt.result, tt.storeError).Once()
-			response, err := handler.GetTrainResult(ctx, tt.modelType)
+			response, err := handler.GetModelInfo(ctx, tt.modelType)
 			store.AssertExpectations(t)
 			assert.ErrorIs(t, err, tt.storeError)
 			assert.Equal(t, tt.want, response)
