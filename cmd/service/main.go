@@ -79,7 +79,7 @@ func main() {
 		logger.Error(err.Error())
 		os.Exit(1)
 	}
-	modelStore := repositories.NewMarketStore(ctx, logger)
+	modelStore := repositories.NewModelStore(ctx, logger)
 
 	// init handlers
 	stockHandler := transport.NewStockStoreHandler(stockStore, logger)

@@ -8,6 +8,13 @@ import (
 	"github.com/copernicus-ml/web-service/internal/repositories"
 )
 
+var tradeRecordWindow map[string]int = map[string]int{
+	"30days":  30,
+	"60days":  60,
+	"120days": 120,
+	"all":     -1,
+}
+
 type ModelHandler struct {
 	modelStore ModelStoreRepo
 	logger     *slog.Logger
@@ -40,10 +47,25 @@ func (h *ModelHandler) GetBacktestReport(
 }
 
 func (h *ModelHandler) GetTradeHistory(
-	ctx context.Context, modelType string) (TradeHistoryResponse, error) {
+	ctx context.Context, modelType string, window string) (TradeHistoryResponse, error) {
+	numDays := tradeRecordWindow[window]
 	history, err := h.modelStore.GetTradeHistory(ctx, modelType)
 	if err != nil {
 		return nil, err
+	}
+	if numDays != -1 {
+		truncatedHistory := repositories.TradeHistory{}
+		dates := make(map[string]struct{})
+		for _, record := range history {
+			if _, exists := dates[record.Date]; !exists {
+				if len(dates) == numDays {
+					break
+				}
+				dates[record.Date] = struct{}{}
+			}
+			truncatedHistory = append(truncatedHistory, record)
+		}
+		history = truncatedHistory
 	}
 	return toTradeHistoryResponse(history), nil
 }
@@ -65,6 +87,13 @@ func (h *ModelHandler) InvalidateCache() *MessageResponse {
 func ValidateModelType(modelType string) error {
 	if modelType != repositories.ModelType.Main && modelType != repositories.ModelType.Experimental {
 		return fmt.Errorf("invalid model type")
+	}
+	return nil
+}
+
+func ValidateTradeRecordWindow(window string) error {
+	if _, exists := tradeRecordWindow[window]; !exists {
+		return fmt.Errorf("invalid trade dates window: %s", window)
 	}
 	return nil
 }

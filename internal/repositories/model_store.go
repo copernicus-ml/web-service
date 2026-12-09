@@ -1,12 +1,14 @@
 package repositories
 
 import (
+	"cmp"
 	"context"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
 	"io"
 	"log/slog"
+	"slices"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
@@ -36,17 +38,17 @@ const (
 	loggerPath = "internal/repositories/model_store/"
 )
 
-type MarketStore struct {
+type ModelStore struct {
 	r2           *s3.Client
 	logger       *slog.Logger
 	bucket       string
 	filesKVCache *SimpleKVCache
 }
 
-func NewMarketStore(ctx context.Context, logger *slog.Logger) *MarketStore {
+func NewModelStore(ctx context.Context, logger *slog.Logger) *ModelStore {
 	r2, r2BucketName := GetR2Client(ctx, logger)
 	fileKVCache := NewSimpleKVCache()
-	return &MarketStore{
+	return &ModelStore{
 		r2:           r2,
 		logger:       logger,
 		bucket:       r2BucketName,
@@ -54,7 +56,7 @@ func NewMarketStore(ctx context.Context, logger *slog.Logger) *MarketStore {
 	}
 }
 
-func (s *MarketStore) GetTrainResult(
+func (s *ModelStore) GetTrainResult(
 	ctx context.Context, modelType string) (TrainResult, error) {
 	cacheKey := fmt.Sprintf("%s-%s", trainResultKey, modelType)
 	cachedResult, exists := s.filesKVCache.Get(cacheKey)
@@ -68,7 +70,7 @@ func (s *MarketStore) GetTrainResult(
 	return trainResult, nil
 }
 
-func (s *MarketStore) GetBacktestReport(
+func (s *ModelStore) GetBacktestReport(
 	ctx context.Context, modelType string) (BacktestReport, error) {
 	funcLogger := s.logger.With("path", loggerPath+"GetBacktestReport")
 	cacheKey := fmt.Sprintf("%s-%s", backtestReportKey, modelType)
@@ -97,36 +99,32 @@ func (s *MarketStore) GetBacktestReport(
 	return report, nil
 }
 
-func (s *MarketStore) GetTradeHistory(
+func (s *ModelStore) GetTradeHistory(
 	ctx context.Context, modelType string) (TradeHistory, error) {
 	funcLogger := s.logger.With("path", loggerPath+"GetTradeHistory")
 	cacheKey := fmt.Sprintf("%s-%s", tradeHistoryKey, modelType)
 	cachedResult, exists := s.filesKVCache.Get(cacheKey)
 	if !exists {
-		history, err := readCSV[TradeHistory](
-			ctx, s.bucket, modelType, tradeHistoryFilename)
+		history, err := s.readTradeHistory(ctx, modelType, cacheKey)
 		if err != nil {
 			funcLogger.Error("get trade history", "error", err)
 			return nil, err
 		}
-		s.filesKVCache.Put(cacheKey, history)
 		return history, nil
 	}
 	history, ok := cachedResult.(TradeHistory)
 	if !ok {
-		history, err := readCSV[TradeHistory](
-			ctx, s.bucket, modelType, tradeHistoryFilename)
+		history, err := s.readTradeHistory(ctx, modelType, cacheKey)
 		if err != nil {
 			funcLogger.Error("get trade history", "error", err)
 			return nil, err
 		}
-		s.filesKVCache.Put(cacheKey, history)
 		return history, nil
 	}
 	return history, nil
 }
 
-func (s *MarketStore) GetSignalMetrics(
+func (s *ModelStore) GetSignalMetrics(
 	ctx context.Context, modelType string) (SignalMetrics, error) {
 	funcLogger := s.logger.With("path", loggerPath+"GetSignalMetrics")
 	cacheKey := fmt.Sprintf("%s-%s", signalMetricsKey, modelType)
@@ -157,11 +155,11 @@ func (s *MarketStore) GetSignalMetrics(
 
 // ========== private methods ==========
 
-func (s *MarketStore) InvalidateCache() {
+func (s *ModelStore) InvalidateCache() {
 	s.filesKVCache.Clear()
 }
 
-func (s *MarketStore) readTrainResult(
+func (s *ModelStore) readTrainResult(
 	ctx context.Context, modelType string, cacheKey string) (TrainResult, error) {
 	funcLogger := s.logger.With("path", loggerPath+"readTrainResult")
 	var result TrainResult
@@ -186,6 +184,20 @@ func (s *MarketStore) readTrainResult(
 	}
 	s.filesKVCache.Put(cacheKey, result)
 	return result, nil
+}
+
+func (s *ModelStore) readTradeHistory(
+	ctx context.Context, modelType, cacheKey string) (TradeHistory, error) {
+	history, err := readCSV[TradeHistory](
+		ctx, s.bucket, modelType, tradeHistoryFilename)
+	if err != nil {
+		return nil, err
+	}
+	slices.SortFunc(history, func(a, b TradeRecord) int {
+		return cmp.Compare(b.Date, a.Date)
+	})
+	s.filesKVCache.Put(cacheKey, history)
+	return history, nil
 }
 
 func readCSV[T any](ctx context.Context, bucket, modelType, filename string) (T, error) {
