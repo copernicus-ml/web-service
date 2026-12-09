@@ -155,11 +155,16 @@ func SetupModelRoutes(router *gin.Engine, modelHandler *ModelHandler) {
 	// model/trades
 	modelGroup.GET("/trades", func(c *gin.Context) {
 		modelType := c.Query("type")
+		window := c.Query("window")
+		if err := ValidateTradeRecordWindow(window); err != nil {
+			Fail(c, http.StatusBadRequest, err.Error())
+			return
+		}
 		if err := ValidateModelType(modelType); err != nil {
 			Fail(c, http.StatusBadRequest, err.Error())
 			return
 		}
-		response, err := modelHandler.GetTradeHistory(c.Request.Context(), modelType)
+		response, err := modelHandler.GetTradeHistory(c.Request.Context(), modelType, window)
 		if err != nil {
 			Fail(c, http.StatusInternalServerError, err.Error())
 			return
@@ -185,7 +190,7 @@ func SetupModelRoutes(router *gin.Engine, modelHandler *ModelHandler) {
 
 func SetupInternalRoutes(router *gin.Engine, stockHandler *StockHandler, modelHandler *ModelHandler) {
 	internalGroup := router.Group("/internal", InternalServiceMiddleware())
-	internalGroup.GET("/clear-lru", func(c *gin.Context) {
+	internalGroup.GET("/reset-cache", func(c *gin.Context) {
 		stockMessage := stockHandler.InvalidateCache()
 		modelMessage := modelHandler.InvalidateCache()
 		OK(c, stockMessage.Message+modelMessage.Message)

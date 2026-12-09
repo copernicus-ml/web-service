@@ -4,7 +4,9 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"slices"
 	"testing"
+	"time"
 
 	"github.com/copernicus-ml/web-service/internal/repositories"
 	"github.com/stretchr/testify/assert"
@@ -94,30 +96,59 @@ func TestModelHandlerGetBacktestReport(t *testing.T) {
 func TestModelHandlerGetTradeHistory(t *testing.T) {
 	t.Parallel()
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	wantHistory := toTradeHistoryResponse(mockTradeHistory)
+	newest := time.Date(2026, time.June, 1, 0, 0, 0, 0, time.UTC)
+	newestFirst := make(repositories.TradeHistory, 0, 32)
+	for day := range 31 {
+		trade := mockTradeHistory[day%len(mockTradeHistory)]
+		trade.Date = newest.AddDate(0, 0, -2*day).Format(time.DateOnly)
+		newestFirst = append(newestFirst, trade)
+		if day == 0 {
+			newestFirst = append(newestFirst, trade)
+		}
+	}
+	history := slices.Clone(newestFirst)
+	slices.Reverse(history)
 
 	tests := []struct {
 		name       string
 		modelType  string
+		window     string
 		history    repositories.TradeHistory
 		storeError error
 		want       TradeHistoryResponse
 	}{
 		{
-			name:      "maps the repository trade history in order",
+			name:      "returns all trades newest first",
 			modelType: repositories.ModelType.Main,
+			window:    "all",
+			history:   history,
+			want:      toTradeHistoryResponse(newestFirst),
+		},
+		{
+			name:      "returns trades from the 30 most recent distinct dates",
+			modelType: repositories.ModelType.Main,
+			window:    "30days",
+			history:   history,
+			want:      toTradeHistoryResponse(newestFirst[:31]),
+		},
+		{
+			name:      "returns all trades when the history is shorter than the window",
+			modelType: repositories.ModelType.Main,
+			window:    "60days",
 			history:   mockTradeHistory,
-			want:      wantHistory,
+			want:      toTradeHistoryResponse(repositories.TradeHistory{mockTradeHistory[1], mockTradeHistory[0]}),
 		},
 		{
 			name:      "returns an empty trade history",
 			modelType: repositories.ModelType.Experimental,
+			window:    "120days",
 			history:   repositories.TradeHistory{},
 			want:      TradeHistoryResponse{},
 		},
 		{
 			name:       "propagates repository errors",
 			modelType:  repositories.ModelType.Main,
+			window:     "30days",
 			storeError: errors.New("trade history unavailable"),
 		},
 	}
@@ -126,8 +157,8 @@ func TestModelHandlerGetTradeHistory(t *testing.T) {
 			store := new(mockModelStoreRepo)
 			handler := NewModelHandler(store, logger)
 			ctx := t.Context()
-			store.On("GetTradeHistory", ctx, tt.modelType).Return(tt.history, tt.storeError).Once()
-			response, err := handler.GetTradeHistory(ctx, tt.modelType)
+			store.On("GetTradeHistory", ctx, tt.modelType).Return(slices.Clone(tt.history), tt.storeError).Once()
+			response, err := handler.GetTradeHistory(ctx, tt.modelType, tt.window)
 			store.AssertExpectations(t)
 			assert.ErrorIs(t, err, tt.storeError)
 			assert.Equal(t, tt.want, response)
@@ -207,6 +238,34 @@ func TestValidateModelType(t *testing.T) {
 			err := ValidateModelType(tt.modelType)
 			if tt.expectError {
 				assert.EqualError(t, err, "invalid model type")
+			} else {
+				assert.NoError(t, err)
+			}
+		})
+	}
+}
+
+func TestValidateTradeRecordWindow(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name      string
+		window    string
+		wantError string
+	}{
+		{name: "30 days", window: "30days"},
+		{name: "60 days", window: "60days"},
+		{name: "120 days", window: "120days"},
+		{name: "all", window: "all"},
+		{name: "missing", wantError: "invalid trade dates window: "},
+		{name: "90 days", window: "90days", wantError: "invalid trade dates window: 90days"},
+		{name: "180 days", window: "180days", wantError: "invalid trade dates window: 180days"},
+		{name: "uppercase", window: "ALL", wantError: "invalid trade dates window: ALL"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := ValidateTradeRecordWindow(tt.window)
+			if tt.wantError != "" {
+				assert.EqualError(t, err, tt.wantError)
 			} else {
 				assert.NoError(t, err)
 			}
