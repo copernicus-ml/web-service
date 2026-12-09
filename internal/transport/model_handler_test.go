@@ -4,7 +4,6 @@ import (
 	"errors"
 	"io"
 	"log/slog"
-	"slices"
 	"testing"
 	"time"
 
@@ -96,18 +95,19 @@ func TestModelHandlerGetBacktestReport(t *testing.T) {
 func TestModelHandlerGetTradeHistory(t *testing.T) {
 	t.Parallel()
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	const windowDays = 30
 	newest := time.Date(2026, time.June, 1, 0, 0, 0, 0, time.UTC)
-	newestFirst := make(repositories.TradeHistory, 0, 32)
-	for day := range 31 {
+	history := make(repositories.TradeHistory, 0, windowDays+2)
+	for day := range windowDays + 1 {
 		trade := mockTradeHistory[day%len(mockTradeHistory)]
 		trade.Date = newest.AddDate(0, 0, -2*day).Format(time.DateOnly)
-		newestFirst = append(newestFirst, trade)
-		if day == 0 {
-			newestFirst = append(newestFirst, trade)
+		history = append(history, trade)
+		if day == windowDays-1 {
+			trade.Instrument = "MSFT"
+			history = append(history, trade)
 		}
 	}
-	history := slices.Clone(newestFirst)
-	slices.Reverse(history)
+	shortHistory := history[:2]
 
 	tests := []struct {
 		name       string
@@ -118,25 +118,25 @@ func TestModelHandlerGetTradeHistory(t *testing.T) {
 		want       TradeHistoryResponse
 	}{
 		{
-			name:      "returns all trades newest first",
+			name:      "returns all trades in repository order",
 			modelType: repositories.ModelType.Main,
 			window:    "all",
 			history:   history,
-			want:      toTradeHistoryResponse(newestFirst),
+			want:      toTradeHistoryResponse(history),
 		},
 		{
-			name:      "returns trades from the 30 most recent distinct dates",
+			name:      "includes every trade on the 30th most recent date",
 			modelType: repositories.ModelType.Main,
 			window:    "30days",
 			history:   history,
-			want:      toTradeHistoryResponse(newestFirst[:31]),
+			want:      toTradeHistoryResponse(history[:windowDays+1]),
 		},
 		{
 			name:      "returns all trades when the history is shorter than the window",
 			modelType: repositories.ModelType.Main,
 			window:    "60days",
-			history:   mockTradeHistory,
-			want:      toTradeHistoryResponse(repositories.TradeHistory{mockTradeHistory[1], mockTradeHistory[0]}),
+			history:   shortHistory,
+			want:      toTradeHistoryResponse(shortHistory),
 		},
 		{
 			name:      "returns an empty trade history",
@@ -157,7 +157,7 @@ func TestModelHandlerGetTradeHistory(t *testing.T) {
 			store := new(mockModelStoreRepo)
 			handler := NewModelHandler(store, logger)
 			ctx := t.Context()
-			store.On("GetTradeHistory", ctx, tt.modelType).Return(slices.Clone(tt.history), tt.storeError).Once()
+			store.On("GetTradeHistory", ctx, tt.modelType).Return(tt.history, tt.storeError).Once()
 			response, err := handler.GetTradeHistory(ctx, tt.modelType, tt.window)
 			store.AssertExpectations(t)
 			assert.ErrorIs(t, err, tt.storeError)

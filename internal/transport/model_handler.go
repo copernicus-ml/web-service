@@ -1,11 +1,9 @@
 package transport
 
 import (
-	"cmp"
 	"context"
 	"fmt"
 	"log/slog"
-	"slices"
 
 	"github.com/copernicus-ml/web-service/internal/repositories"
 )
@@ -55,20 +53,17 @@ func (h *ModelHandler) GetTradeHistory(
 	if err != nil {
 		return nil, err
 	}
-	slices.SortFunc(history, func(a, b repositories.TradeRecord) int {
-		return cmp.Compare(b.Date, a.Date)
-	})
 	if numDays != -1 {
 		truncatedHistory := repositories.TradeHistory{}
 		dates := make(map[string]struct{})
 		for _, record := range history {
 			if _, exists := dates[record.Date]; !exists {
+				if len(dates) == numDays {
+					break
+				}
 				dates[record.Date] = struct{}{}
 			}
 			truncatedHistory = append(truncatedHistory, record)
-			if len(dates) == numDays {
-				break
-			}
 		}
 		history = truncatedHistory
 	}
