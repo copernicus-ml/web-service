@@ -507,3 +507,27 @@ func toSignalMetrics(raw repositories.SignalMetrics) SignalMetricsResponse {
 	}
 	return response
 }
+
+type Prediction struct {
+	SignalDate string  `json:"signal_date"`
+	Instrument string  `json:"instrument"`
+	Score      float32 `json:"score"`
+	EntryDate  string  `json:"entry_date"`
+	ExitDate   string  `json:"exit_date"`
+}
+
+type PredictionsResponse []*Prediction
+
+func toPredictionsResponse(raw repositories.Predictions) PredictionsResponse {
+	response := make(PredictionsResponse, len(raw))
+	for i, prediction := range raw {
+		response[i] = &Prediction{
+			prediction.SignalDate,
+			prediction.Instrument,
+			prediction.Score,
+			prediction.EntryDate,
+			prediction.ExitDate,
+		}
+	}
+	return response
+}

@@ -79,6 +79,15 @@ func (h *ModelHandler) GetSignalMetrics(
 	return toSignalMetrics(metrics), nil
 }
 
+func (h *ModelHandler) GetPredictions(
+	ctx context.Context, modelType string) (PredictionsResponse, error) {
+	predictions, err := h.modelStore.GetPredictions(ctx, modelType)
+	if err != nil {
+		return nil, err
+	}
+	return toPredictionsResponse(predictions), nil
+}
+
 func (h *ModelHandler) InvalidateCache() *MessageResponse {
 	h.modelStore.InvalidateCache()
 	return &MessageResponse{Message: "Model Cache cleared."}

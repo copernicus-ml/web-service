@@ -29,11 +29,13 @@ const (
 	backtestReportFilename = "report.csv"
 	tradeHistoryFilename   = "trades.csv"
 	signalMetricsFilename  = "signal_metrics.csv"
+	predictionsFilename    = "prediction.csv"
 
 	trainResultKey    = "train_result"
 	backtestReportKey = "backtest_report"
 	tradeHistoryKey   = "trade_history"
 	signalMetricsKey  = "signal_metrics"
+	predictionsKey    = "predictions"
 
 	loggerPath = "internal/repositories/model_store/"
 )
@@ -151,6 +153,35 @@ func (s *ModelStore) GetSignalMetrics(
 		return metrics, nil
 	}
 	return metrics, nil
+}
+
+func (s *ModelStore) GetPredictions(
+	ctx context.Context, modelType string) (Predictions, error) {
+	funcLogger := s.logger.With("path", loggerPath+"GetPredictions")
+	cacheKey := fmt.Sprintf("%s-%s", predictionsKey, modelType)
+	cachedResult, exists := s.filesKVCache.Get(cacheKey)
+	if !exists {
+		predictions, err := readCSV[Predictions](
+			ctx, s.bucket, modelType, predictionsFilename)
+		if err != nil {
+			funcLogger.Error("get predictions", "error", err)
+			return nil, err
+		}
+		s.filesKVCache.Put(cacheKey, predictions)
+		return predictions, nil
+	}
+	predictions, ok := cachedResult.(Predictions)
+	if !ok {
+		predictions, err := readCSV[Predictions](
+			ctx, s.bucket, modelType, predictionsFilename)
+		if err != nil {
+			funcLogger.Error("get predictions", "error", err)
+			return nil, err
+		}
+		s.filesKVCache.Put(cacheKey, predictions)
+		return predictions, nil
+	}
+	return predictions, nil
 }
 
 // ========== private methods ==========
