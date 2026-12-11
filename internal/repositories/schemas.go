@@ -208,3 +208,13 @@ type ICRecord struct {
 }
 
 type SignalMetrics []ICRecord
+
+type Prediction struct {
+	SignalDate string  `csv:"signal_date"`
+	Instrument string  `csv:"instrument"`
+	Score      float32 `csv:"score"`
+	EntryDate  string  `csv:"entry_date"`
+	ExitDate   string  `csv:"exit_date"`
+}
+
+type Predictions []Prediction

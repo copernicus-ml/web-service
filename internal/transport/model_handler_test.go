@@ -210,6 +210,57 @@ func TestModelHandlerGetSignalMetrics(t *testing.T) {
 	}
 }
 
+func TestModelHandlerGetPredictions(t *testing.T) {
+	t.Parallel()
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	predictions := repositories.Predictions{
+		{SignalDate: "2026-06-01", Instrument: "MSFT", Score: 0.75, EntryDate: "2026-06-02", ExitDate: "2026-06-09"},
+		{SignalDate: "2026-05-29", Instrument: "AAPL", Score: -0.25, EntryDate: "2026-06-01", ExitDate: "2026-06-08"},
+	}
+
+	tests := []struct {
+		name        string
+		modelType   string
+		predictions repositories.Predictions
+		storeError  error
+		want        PredictionsResponse
+	}{
+		{
+			name:        "maps predictions in repository order",
+			modelType:   repositories.ModelType.Main,
+			predictions: predictions,
+			want: PredictionsResponse{
+				{SignalDate: "2026-06-01", Instrument: "MSFT", Score: 0.75, EntryDate: "2026-06-02", ExitDate: "2026-06-09"},
+				{SignalDate: "2026-05-29", Instrument: "AAPL", Score: -0.25, EntryDate: "2026-06-01", ExitDate: "2026-06-08"},
+			},
+		},
+		{
+			name:        "returns an empty predictions response",
+			modelType:   repositories.ModelType.Experimental,
+			predictions: repositories.Predictions{},
+			want:        PredictionsResponse{},
+		},
+		{
+			name:        "propagates repository errors",
+			modelType:   repositories.ModelType.Main,
+			predictions: predictions,
+			storeError:  errors.New("predictions unavailable"),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			store := new(mockModelStoreRepo)
+			handler := NewModelHandler(store, logger)
+			ctx := t.Context()
+			store.On("GetPredictions", ctx, tt.modelType).Return(tt.predictions, tt.storeError).Once()
+			response, err := handler.GetPredictions(ctx, tt.modelType)
+			store.AssertExpectations(t)
+			assert.ErrorIs(t, err, tt.storeError)
+			assert.Equal(t, tt.want, response)
+		})
+	}
+}
+
 func TestModelInvalidateCache(t *testing.T) {
 	t.Parallel()
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))

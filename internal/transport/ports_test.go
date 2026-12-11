@@ -127,6 +127,15 @@ func (m *mockModelStoreRepo) GetSignalMetrics(
 	return args.Get(0).(repositories.SignalMetrics), args.Error(1)
 }
 
+func (m *mockModelStoreRepo) GetPredictions(
+	ctx context.Context, modelType string) (repositories.Predictions, error) {
+	args := m.Called(ctx, modelType)
+	if args.Get(0) == nil {
+		return repositories.Predictions{}, args.Error(1)
+	}
+	return args.Get(0).(repositories.Predictions), args.Error(1)
+}
+
 func (m *mockModelStoreRepo) InvalidateCache() {
 	m.Called()
 }
