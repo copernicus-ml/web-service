@@ -446,14 +446,9 @@ func toTrainResultResponse(raw repositories.TrainResult) *TrainResultResponse {
 }
 
 type BacktestRecord struct {
-	Date            string  `json:"date"`
-	Cash            float32 `json:"cash"`
-	MarketValue     float32 `json:"market_value"`
-	Equity          float32 `json:"equity"`
-	TransactionCost float32 `json:"transaction_cost"`
-	NetReturn       float32 `json:"net_return"`
-	Nav             float32 `json:"nav"`
-	Drawdown        float32 `json:"drawdown"`
+	Date     string  `json:"date"`
+	Nav      float32 `json:"nav"`
+	Drawdown float32 `json:"drawdown"`
 }
 
 type BacktestReportResponse []*BacktestRecord
@@ -462,7 +457,11 @@ func toBacktestReportResponse(
 	raw repositories.BacktestReport) BacktestReportResponse {
 	response := make(BacktestReportResponse, len(raw))
 	for i, record := range raw {
-		parsedRecord := BacktestRecord(record)
+		parsedRecord := BacktestRecord{
+			Date:     record.Date,
+			Nav:      record.Nav,
+			Drawdown: record.Drawdown,
+		}
 		response[i] = &parsedRecord
 	}
 	return response
@@ -475,8 +474,6 @@ type TradeRecord struct {
 	Side       string  `json:"side"`
 	Quantity   float32 `json:"quantity"`
 	Price      float32 `json:"price"`
-	Notional   float32 `json:"notional"`
-	Cost       float32 `json:"cost"`
 }
 
 type TradeHistoryResponse []*TradeRecord
@@ -485,7 +482,14 @@ func toTradeHistoryResponse(
 	raw repositories.TradeHistory) TradeHistoryResponse {
 	response := make(TradeHistoryResponse, len(raw))
 	for i, record := range raw {
-		parsedRecord := TradeRecord(record)
+		parsedRecord := TradeRecord{
+			Date:       record.Date,
+			SignalDate: record.SignalDate,
+			Instrument: record.Instrument,
+			Side:       record.Side,
+			Quantity:   record.Quantity,
+			Price:      record.Price,
+		}
 		response[i] = &parsedRecord
 	}
 	return response
