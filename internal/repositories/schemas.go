@@ -8,7 +8,7 @@ type StockInfo struct {
 	Sector       string
 	SubIndustry  string
 	Headquarters string
-	DateAdded    string // Preserve YYYYMMDD exactly; parse later if needed.
+	DateAdded    string // Preserve YYYY-MM-DD exactly; parse later if needed.
 	CIK          string
 	Founded      string // string, the value can be like 2019 (1860)
 }
@@ -146,6 +146,7 @@ type IndustryPctChange struct {
 }
 
 // schemas for model store
+
 type BacktestStrategy struct {
 	TopK        int     `json:"top_k"`
 	EntryOffset int     `json:"entry_offset"`
@@ -218,3 +219,36 @@ type Prediction struct {
 }
 
 type Predictions []Prediction
+
+// schmas for user store
+
+type UserRole string
+
+const (
+	RoleUser  UserRole = "user"
+	RoleAdmin UserRole = "admin"
+)
+
+type UserStatus string
+
+const (
+	StatusActive    UserStatus = "active"
+	StatusSuspended UserStatus = "suspended"
+)
+
+type UserPlan string
+
+const (
+	PlanFree UserPlan = "free"
+	PlanPro  UserPlan = "pro"
+)
+
+type User struct {
+	ID          string     `json:"id"`
+	ClerkUserID string     `json:"clerk_user_id"`
+	Role        UserRole   `json:"role"`
+	Status      UserStatus `json:"status"`
+	PlanCode    UserPlan   `json:"plan_code"`
+	CreatedAt   int64      `json:"created_at"`
+	UpdatedAt   int64      `json:"updated_at"`
+}

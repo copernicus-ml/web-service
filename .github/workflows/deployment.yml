@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: gcp-deployment-production
-  cancel-in-progress: true
+  cancel-in-progress: false # use false to avoid breaking ongoing db migration
 
 jobs:
   deploy:
@@ -76,6 +76,14 @@ jobs:
 
       - name: Push versioned image
         run: docker push "${{ steps.image.outputs.versioned }}"
+
+      - name: Apply D1 migrations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.D1_ACCESS_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.D1_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+        run: |
+          npx --yes cf d1 migrations apply "$D1_DATABASE_ID" --dir ./migrations
 
       - name: Deploy Cloud Run
         id: deploy
