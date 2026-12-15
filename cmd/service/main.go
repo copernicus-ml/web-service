@@ -63,7 +63,8 @@ func main() {
 	origins := strings.Split(strings.TrimSpace(allowedOrigins), ";")
 
 	// create a Gin router
-	router := gin.Default()
+	router := gin.New()
+	router.Use(gin.Recovery())
 	router.Use(cors.New(cors.Config{
 		AllowOrigins:     origins,
 		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE"},
