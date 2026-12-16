@@ -62,6 +62,17 @@ func TestLRUCache(t *testing.T) {
 			},
 		},
 		{
+			name:     "delete an existing key",
+			capacity: 2,
+			ops: []operation{
+				{name: "put a", action: "put", key: "a", value: 1},
+				{name: "put b", action: "put", key: "b", value: 1},
+				{name: "read b", action: "get", key: "b", wantValue: 1, wantFound: true},
+				{name: "delete b", action: "delete", key: "b"},
+				{name: "b deleted", action: "get", key: "b", wantFound: false},
+			},
+		},
+		{
 			name:     "clear cache",
 			capacity: 2,
 			ops: []operation{
@@ -80,7 +91,7 @@ func TestLRUCache(t *testing.T) {
 			for _, op := range tt.ops {
 				switch op.action {
 				case "put":
-					cache.Put(op.key, op.value)
+					cache.Put(op.key, op.value, true)
 				case "get":
 					got, found := cache.Get(op.key)
 					assert.Equal(t, op.wantFound, found)
@@ -89,6 +100,8 @@ func TestLRUCache(t *testing.T) {
 					}
 				case "clear":
 					cache.Clear()
+				case "delete":
+					cache.Delete(op.key)
 				default:
 					t.Fatalf("unknown action: %q", op.action)
 				}

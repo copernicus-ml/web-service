@@ -81,11 +81,11 @@ func main() {
 		os.Exit(1)
 	}
 	modelStore := repositories.NewModelStore(ctx, logger)
+	// userStore := repositories.NewUserStore(ctx, logger)
 
 	// init handlers
 	stockHandler := transport.NewStockStoreHandler(stockStore, logger)
 	modelHandler := transport.NewModelHandler(modelStore, logger)
-	// modelHandler := transpp
 	transport.SetupStoreRoutes(router, stockHandler)
 	transport.SetupModelRoutes(router, modelHandler)
 	transport.SetupInternalRoutes(router, stockHandler, modelHandler)
