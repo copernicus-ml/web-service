@@ -38,22 +38,33 @@ func (c *LRUCache[K, V]) Get(key K) (value V, found bool) {
 	return value, false
 }
 
-func (c *LRUCache[K, V]) Put(key K, value V) {
+func (c *LRUCache[K, V]) Put(key K, value V, replace bool) V {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
 	if elem, exists := c.items[key]; exists {
 		c.evictList.MoveToFront(elem)
-		elem.Value.(*entry[K, V]).value = value
-		return
+		if replace == true {
+			elem.Value.(*entry[K, V]).value = value
+			return value
+		}
+		return elem.Value.(*entry[K, V]).value
 	}
-
 	kv := &entry[K, V]{key: key, value: value}
 	elem := c.evictList.PushFront(kv)
 	c.items[key] = elem
-
 	if c.evictList.Len() > c.capacity {
 		c.evictOldest()
+	}
+	return value
+}
+
+func (c *LRUCache[K, V]) Delete(key K) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if elem, exists := c.items[key]; exists {
+		c.evictList.Remove(elem)
+		delete(c.items, key)
 	}
 }
 

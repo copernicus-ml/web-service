@@ -93,7 +93,7 @@ func (s *StockStore) ReadStock(ctx context.Context, ticker string) ([]StockPrice
 	if err != nil {
 		return nil, err
 	}
-	s.stockCache.Put(ticker, stockPrices)
+	s.stockCache.Put(ticker, stockPrices, true)
 	return stockPrices, nil
 }
 
@@ -109,7 +109,7 @@ func (s *StockStore) ReadFeatures(ctx context.Context, ticker string) ([]StockFe
 	if err != nil {
 		return nil, err
 	}
-	s.featureCache.Put(ticker, stockFeatures)
+	s.featureCache.Put(ticker, stockFeatures, true)
 	return stockFeatures, nil
 }
 
