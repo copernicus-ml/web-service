@@ -90,7 +90,9 @@ func main() {
 	transport.SetupModelRoutes(router, modelHandler, userStore)
 	transport.SetupInternalRoutes(router, stockHandler, modelHandler)
 
-	protectedRouter := clerkhttp.WithHeaderAuthorization()(router)
+	protectedRouter := clerkhttp.WithHeaderAuthorization(
+		clerkhttp.AuthorizedPartyMatches(origins...),
+	)(router)
 	server := &http.Server{
 		Addr:         fmt.Sprintf(":%d", portNumber),
 		Handler:      protectedRouter,

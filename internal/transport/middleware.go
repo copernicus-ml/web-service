@@ -24,19 +24,8 @@ func SessionClaimMiddleware(userStore UserStoreRepo) gin.HandlerFunc {
 			c.Abort()
 			return
 		}
-		usr, err := user.Get(c.Request.Context(), claims.Subject)
-		if err != nil {
-			Fail(c, http.StatusInternalServerError, "clerk client failed to get user info")
-			c.Abort()
-			return
-		}
-		if usr.Banned {
-			Fail(c, http.StatusUnauthorized, "user account suspended")
-			c.Abort()
-			return
-		}
-		clerkUserID := usr.ID
-		err = userStore.ValidateUser(c.Request.Context(), clerkUserID)
+		clerkUserID := claims.Subject
+		err := userStore.ValidateUser(c.Request.Context(), clerkUserID)
 		if errors.Is(err, repositories.ErrorSuspended) {
 			Fail(c, http.StatusUnauthorized, "user account suspended")
 			c.Abort()
@@ -49,6 +38,17 @@ func SessionClaimMiddleware(userStore UserStoreRepo) gin.HandlerFunc {
 		}
 		if errors.Is(err, repositories.ErrorServer) {
 			Fail(c, http.StatusInternalServerError, "failed to query database")
+			c.Abort()
+			return
+		}
+		usr, err := user.Get(c.Request.Context(), claims.Subject)
+		if err != nil {
+			Fail(c, http.StatusInternalServerError, "clerk client failed to get user info")
+			c.Abort()
+			return
+		}
+		if usr.Banned {
+			Fail(c, http.StatusUnauthorized, "user account suspended")
 			c.Abort()
 			return
 		}
