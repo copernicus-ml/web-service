@@ -2,10 +2,13 @@ package transport
 
 import (
 	"crypto/subtle"
+	"errors"
 	"net/http"
 	"os"
 
 	"github.com/clerk/clerk-sdk-go/v2"
+	"github.com/clerk/clerk-sdk-go/v2/user"
+	"github.com/copernicus-ml/web-service/internal/repositories"
 	"github.com/gin-gonic/gin"
 )
 
@@ -13,7 +16,7 @@ type SessionCustomClaims struct {
 	Role string `json:"role"`
 }
 
-func SessionClaimMiddleware() gin.HandlerFunc {
+func SessionClaimMiddleware(userStore UserStoreRepo) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		claims, ok := clerk.SessionClaimsFromContext(c.Request.Context())
 		if !ok {
@@ -21,11 +24,31 @@ func SessionClaimMiddleware() gin.HandlerFunc {
 			c.Abort()
 			return
 		}
-		// this part is currently a placeholder, will implement role check and tier
-		// check in the future
-		_, ok = claims.Custom.(*SessionCustomClaims)
-		if !ok {
-			Fail(c, http.StatusUnauthorized, "failed to validate user info")
+		usr, err := user.Get(c.Request.Context(), claims.Subject)
+		if err != nil {
+			Fail(c, http.StatusInternalServerError, "clerk client failed to get user info")
+			c.Abort()
+			return
+		}
+		if usr.Banned {
+			Fail(c, http.StatusUnauthorized, "user account suspended")
+			c.Abort()
+			return
+		}
+		clerkUserID := usr.ID
+		err = userStore.ValidateUser(c.Request.Context(), clerkUserID)
+		if errors.Is(err, repositories.ErrorSuspended) {
+			Fail(c, http.StatusUnauthorized, "user account suspended")
+			c.Abort()
+			return
+		}
+		if errors.Is(err, repositories.ErrorRateLimit) {
+			Fail(c, http.StatusTooManyRequests, "rate limit exceeded")
+			c.Abort()
+			return
+		}
+		if errors.Is(err, repositories.ErrorServer) {
+			Fail(c, http.StatusInternalServerError, "failed to query database")
 			c.Abort()
 			return
 		}

@@ -26,3 +26,7 @@ type ModelStoreRepo interface {
 	GetPredictions(ctx context.Context, modelType string) (repositories.Predictions, error)
 	InvalidateCache()
 }
+
+type UserStoreRepo interface {
+	ValidateUser(ctx context.Context, clerkUserID string) error
+}

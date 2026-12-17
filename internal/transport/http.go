@@ -7,8 +7,9 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func SetupStoreRoutes(router *gin.Engine, stockHandler *StockHandler) {
-	storeGroup := router.Group("/data", SessionClaimMiddleware())
+func SetupStoreRoutes(
+	router *gin.Engine, stockHandler *StockHandler, userStore UserStoreRepo) {
+	storeGroup := router.Group("/data", SessionClaimMiddleware(userStore))
 
 	// /data/stock endpoints
 	{
@@ -119,8 +120,9 @@ func SetupStoreRoutes(router *gin.Engine, stockHandler *StockHandler) {
 	}
 }
 
-func SetupModelRoutes(router *gin.Engine, modelHandler *ModelHandler) {
-	modelGroup := router.Group("/model", SessionClaimMiddleware())
+func SetupModelRoutes(
+	router *gin.Engine, modelHandler *ModelHandler, userStore UserStoreRepo) {
+	modelGroup := router.Group("/model", SessionClaimMiddleware(userStore))
 
 	// model/info
 	modelGroup.GET("/info", func(c *gin.Context) {
