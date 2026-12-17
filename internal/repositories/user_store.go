@@ -54,15 +54,18 @@ func NewUserStore(ctx context.Context, logger *slog.Logger) *UserStore {
 }
 
 func (s *UserStore) ValidateUser(ctx context.Context, clerkUserID string) error {
+	funcLogger := s.logger.With("path", userStorePath+"ValidateUser")
 	// check cache
 	cachedUser, userFound := s.cachedUsers.Get(clerkUserID)
 	// if user found and cache not expired, check the limiter
 	if userFound && time.Now().Before(cachedUser.ExpiresAt) {
 		if !s.checkUserStatus(&cachedUser.User) {
+			funcLogger.Warn("user suspended", "clerk_user_id", cachedUser.User.ClerkUserID)
 			return ErrorSuspended
 		}
 		allowed := s.checkRateLimit(clerkUserID)
 		if !allowed {
+			funcLogger.Warn("request rate limit exceeded", "clerk_user_id", cachedUser.User.ClerkUserID)
 			return ErrorRateLimit
 		}
 		return nil
@@ -80,9 +83,11 @@ func (s *UserStore) ValidateUser(ctx context.Context, clerkUserID string) error 
 	}
 	s.updateUserCache(clerkUserID, user)
 	if !s.checkUserStatus(user) {
+		funcLogger.Warn("user suspended", "clerk_user_id", user.ClerkUserID)
 		return ErrorSuspended
 	}
 	if !s.checkRateLimit(clerkUserID) {
+		funcLogger.Warn("request rate limit exceeded", "clerk_user_id", user.ClerkUserID)
 		return ErrorRateLimit
 	}
 	return nil

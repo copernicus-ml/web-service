@@ -81,20 +81,17 @@ func main() {
 		os.Exit(1)
 	}
 	modelStore := repositories.NewModelStore(ctx, logger)
-	// userStore := repositories.NewUserStore(ctx, logger)
+	userStore := repositories.NewUserStore(ctx, logger)
 
 	// init handlers
 	stockHandler := transport.NewStockStoreHandler(stockStore, logger)
 	modelHandler := transport.NewModelHandler(modelStore, logger)
-	transport.SetupStoreRoutes(router, stockHandler)
-	transport.SetupModelRoutes(router, modelHandler)
+	transport.SetupStoreRoutes(router, stockHandler, userStore)
+	transport.SetupModelRoutes(router, modelHandler, userStore)
 	transport.SetupInternalRoutes(router, stockHandler, modelHandler)
 
 	protectedRouter := clerkhttp.WithHeaderAuthorization(
 		clerkhttp.AuthorizedPartyMatches(origins...),
-		clerkhttp.CustomClaimsConstructor(func(context.Context) any {
-			return &transport.SessionCustomClaims{}
-		}),
 	)(router)
 	server := &http.Server{
 		Addr:         fmt.Sprintf(":%d", portNumber),
