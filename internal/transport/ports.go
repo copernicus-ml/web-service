@@ -2,8 +2,14 @@ package transport
 
 import (
 	"context"
+	"errors"
 
 	"github.com/copernicus-ml/web-service/internal/repositories"
+)
+
+var (
+	ErrorInvalidParam = errors.New("invalid parameter")
+	ErrorInvalidQuery = errors.New("invalid query")
 )
 
 type StockStoreRepo interface {
