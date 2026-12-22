@@ -103,6 +103,12 @@ func (h *MarketHandler) GetRankBySubIndustry(
 	for _, record := range inductryRecords {
 		response = append(response, *record)
 	}
+	slices.SortFunc(response, func(a, b SubIndustryWithStocks) int {
+		if rankMethod == RankMethodHighest {
+			return cmp.Compare(b.PctChange, a.PctChange)
+		}
+		return cmp.Compare(a.PctChange, b.PctChange)
+	})
 	return response, nil
 }
 
