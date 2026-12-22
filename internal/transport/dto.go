@@ -349,18 +349,18 @@ func toCCIResponse(raw []repositories.StockFeature) []CCIResponse {
 
 // schemas for market dto
 type SubIndustryWithStocks struct {
-	SubIndustry string
-	PctChange   float32
-	Stocks      []StockPctChange
+	SubIndustry string           `json:"sub_industry"`
+	PctChange   float32          `json:"pct_change"`
+	Stocks      []StockPctChange `json:"stocks"`
 }
 
 type StockPctChange struct {
-	Symbol      string
-	CompanyName string
-	PctChange   float32
+	Symbol      string  `json:"symbol"`
+	CompanyName string  `json:"company_name"`
+	PctChange   float32 `json:"pct_change"`
 }
 
-type RankBySubIndustryResponse map[string]*SubIndustryWithStocks
+type RankBySubIndustryResponse []SubIndustryWithStocks
 
 type StockPctChangeResponse struct {
 	Symbol       string  `json:"symbol"`

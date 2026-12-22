@@ -44,7 +44,8 @@ func NewMarketHandler(stockStore StockStoreRepo, logger *slog.Logger) *MarketHan
 
 // GetRankBySubIndustry gets top/tail k industries with stocks in each industry
 func (h *MarketHandler) GetRankBySubIndustry(
-	ctx context.Context, rawRankKey string, rawRankMethod string) (*RankBySubIndustryResponse, error) {
+	ctx context.Context, rawRankKey string, rawRankMethod string,
+) (RankBySubIndustryResponse, error) {
 	funcLogger := h.logger.With("path", marketHandlerPath+"GetRankBySubIndustry")
 	rankKey := strings.TrimSpace(strings.ToLower(rawRankKey))
 	if err := validateMarketRankBy(rankKey); err != nil {
@@ -78,10 +79,10 @@ func (h *MarketHandler) GetRankBySubIndustry(
 			return cmp.Compare(valA, valB)
 		})
 	// create subindustry rank map
-	response := RankBySubIndustryResponse{}
+	inductryRecords := map[string]*SubIndustryWithStocks{}
 	for i := range min(kSubIndustries, len(sortedData)) {
 		currSubIndustry := sortedData[i]
-		response[currSubIndustry.SubIndustry] = &SubIndustryWithStocks{
+		inductryRecords[currSubIndustry.SubIndustry] = &SubIndustryWithStocks{
 			SubIndustry: currSubIndustry.SubIndustry,
 			PctChange:   getPctChangeVal(currSubIndustry, rankKey),
 			Stocks:      []StockPctChange{},
@@ -89,7 +90,7 @@ func (h *MarketHandler) GetRankBySubIndustry(
 	}
 	// loop through the entire list and put stock into corresponding response pocket
 	for _, stock := range stocks {
-		if subIndustryRecord, exist := response[stock.SubIndustry]; exist {
+		if subIndustryRecord, exist := inductryRecords[stock.SubIndustry]; exist {
 			subIndustryRecord.Stocks = append(subIndustryRecord.Stocks, StockPctChange{
 				Symbol:      stock.Symbol,
 				CompanyName: stock.CompanyName,
@@ -97,7 +98,18 @@ func (h *MarketHandler) GetRankBySubIndustry(
 			})
 		}
 	}
-	return &response, nil
+	// convert the map into an array
+	response := make(RankBySubIndustryResponse, 0, len(inductryRecords))
+	for _, record := range inductryRecords {
+		response = append(response, *record)
+	}
+	slices.SortFunc(response, func(a, b SubIndustryWithStocks) int {
+		if rankMethod == RankMethodHighest {
+			return cmp.Compare(b.PctChange, a.PctChange)
+		}
+		return cmp.Compare(a.PctChange, b.PctChange)
+	})
+	return response, nil
 }
 
 func validateMarketRankBy(rankKey string) error {
