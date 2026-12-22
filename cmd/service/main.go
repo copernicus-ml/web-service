@@ -86,7 +86,8 @@ func main() {
 	// init handlers
 	stockHandler := transport.NewStockStoreHandler(stockStore, logger)
 	modelHandler := transport.NewModelHandler(modelStore, logger)
-	transport.SetupStoreRoutes(router, stockHandler, userStore)
+	marketHandler := transport.NewMarketHandler(stockStore, logger)
+	transport.SetupDataRoutes(router, stockHandler, marketHandler, userStore)
 	transport.SetupModelRoutes(router, modelHandler, userStore)
 	transport.SetupInternalRoutes(router, stockHandler, modelHandler)
 

@@ -1,15 +1,19 @@
 package transport
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/copernicus-ml/web-service/internal/utils"
 	"github.com/gin-gonic/gin"
 )
 
-func SetupStoreRoutes(
-	router *gin.Engine, stockHandler *StockHandler, userStore UserStoreRepo) {
-	storeGroup := router.Group("/data", SessionClaimMiddleware(userStore))
+func SetupDataRoutes(
+	router *gin.Engine,
+	stockHandler *StockHandler,
+	marketHandler *MarketHandler, userStore UserStoreRepo) {
+	// storeGroup := router.Group("/data", SessionAuthMiddleware(userStore))
+	storeGroup := router.Group("/data")
 
 	// /data/stock endpoints
 	{
@@ -117,12 +121,28 @@ func SetupStoreRoutes(
 			}
 			OK(c, analysis)
 		})
+
+		marketGroup.GET("/ranks", func(c *gin.Context) {
+			method := c.Query("method")
+			rankkey := c.Query("rankkey")
+			response, err := marketHandler.GetRankBySubIndustry(
+				c.Request.Context(), rankkey, method)
+			if err != nil {
+				if errors.Is(err, ErrorInvalidQuery) {
+					Fail(c, http.StatusBadRequest, err.Error())
+					return
+				}
+				Fail(c, http.StatusInternalServerError, err.Error())
+				return
+			}
+			OK(c, response)
+		})
 	}
 }
 
 func SetupModelRoutes(
 	router *gin.Engine, modelHandler *ModelHandler, userStore UserStoreRepo) {
-	modelGroup := router.Group("/model", SessionClaimMiddleware(userStore))
+	modelGroup := router.Group("/model", SessionAuthMiddleware(userStore))
 
 	// model/info
 	modelGroup.GET("/info", func(c *gin.Context) {

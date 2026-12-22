@@ -16,7 +16,7 @@ type SessionCustomClaims struct {
 	Role string `json:"role"`
 }
 
-func SessionClaimMiddleware(userStore UserStoreRepo) gin.HandlerFunc {
+func SessionAuthMiddleware(userStore UserStoreRepo) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		claims, ok := clerk.SessionClaimsFromContext(c.Request.Context())
 		if !ok {

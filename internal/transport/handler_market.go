@@ -1,0 +1,141 @@
+package transport
+
+import (
+	"cmp"
+	"context"
+	"fmt"
+	"log/slog"
+	"slices"
+	"strings"
+
+	"github.com/copernicus-ml/web-service/internal/repositories"
+)
+
+const kSubIndustries = 10
+
+// const stocksK = 50
+
+const marketHandlerPath = "internal/transport/handler_market/"
+
+const (
+	RankMethodHighest string = "highest"
+	RankMethodLowest  string = "lowest"
+
+	MarketRank1D  string = "1day"
+	MarketRank5D  string = "5days"
+	MarketRank10D string = "10days"
+	MarketRank20D string = "20days"
+)
+
+var marketRankMethods []string = []string{RankMethodHighest, RankMethodLowest}
+var marketRankKeys []string = []string{MarketRank1D, MarketRank5D, MarketRank10D, MarketRank20D}
+
+type MarketHandler struct {
+	stockStore StockStoreRepo
+	logger     *slog.Logger
+}
+
+func NewMarketHandler(stockStore StockStoreRepo, logger *slog.Logger) *MarketHandler {
+	return &MarketHandler{
+		stockStore: stockStore,
+		logger:     logger,
+	}
+}
+
+// GetRankBySubIndustry gets top/tail k industries with stocks in each industry
+func (h *MarketHandler) GetRankBySubIndustry(
+	ctx context.Context, rawRankKey string, rawRankMethod string) (*RankBySubIndustryResponse, error) {
+	funcLogger := h.logger.With("path", marketHandlerPath+"GetRankBySubIndustry")
+	rankKey := strings.TrimSpace(strings.ToLower(rawRankKey))
+	if err := validateMarketRankBy(rankKey); err != nil {
+		funcLogger.Error("validate rank key", "error", err)
+		return nil, err
+	}
+	rankMethod := strings.TrimSpace(strings.ToLower(rawRankMethod))
+	if err := validateMarketRankMethod(rankMethod); err != nil {
+		funcLogger.Error("validate rank rank method", "error", err)
+		return nil, err
+	}
+	// get industry and stock pct changes
+	subIndustryRankData, err := h.stockStore.ReadIndustryPctChanges(ctx)
+	if err != nil {
+		funcLogger.Error("get subindustry pct changes", "error", err)
+		return nil, err
+	}
+	stocks, err := h.stockStore.ReadStockDayPctChanges(ctx)
+	if err != nil {
+		funcLogger.Error("get subindustry pct changes", "error", err)
+		return nil, err
+	}
+	// use SortedFunc to avoid mutating the in-mem data
+	sortedData := slices.SortedFunc(slices.Values(subIndustryRankData),
+		func(a, b repositories.IndustryPctChange) int {
+			valA := getPctChangeVal(a, rankKey)
+			valB := getPctChangeVal(b, rankKey)
+			if rankMethod == RankMethodHighest {
+				return cmp.Compare(valB, valA)
+			}
+			return cmp.Compare(valA, valB)
+		})
+	// create subindustry rank map
+	response := RankBySubIndustryResponse{}
+	for i := range kSubIndustries {
+		currSubIndustry := sortedData[i]
+		response[currSubIndustry.SubIndustry] = &SubIndustryWithStocks{
+			SubIndustry: currSubIndustry.SubIndustry,
+			PctChange:   getPctChangeVal(currSubIndustry, rankKey),
+			Stocks:      []StockPctChange{},
+		}
+	}
+	// loop through the entire list and put stock into corresponding response pocket
+	for _, stock := range stocks {
+		if subIndustryRecord, exist := response[stock.SubIndustry]; exist {
+			subIndustryRecord.Stocks = append(subIndustryRecord.Stocks, StockPctChange{
+				Symbol:      stock.Symbol,
+				CompanyName: stock.CompanyName,
+				PctChange:   getPctChangeVal(stock, rankKey),
+			})
+		}
+	}
+	return &response, nil
+}
+
+func validateMarketRankBy(rankKey string) error {
+	if !slices.Contains(marketRankKeys, rankKey) {
+		return fmt.Errorf("%w. invalid market rank key: %q", ErrorInvalidQuery, rankKey)
+	}
+	return nil
+}
+
+func validateMarketRankMethod(rankMethod string) error {
+	if !slices.Contains(marketRankMethods, rankMethod) {
+		return fmt.Errorf("%w. invalid market rank method: %q", ErrorInvalidQuery, rankMethod)
+	}
+	return nil
+}
+
+func getPctChangeVal[
+	T repositories.IndustryPctChange | repositories.StockPctChange](
+	data T, rankKey string) float32 {
+	var change1D, change5D, change10D, change20D float32
+	switch v := any(data).(type) {
+	case repositories.IndustryPctChange:
+		change1D, change5D, change10D, change20D =
+			v.PctChange1D, v.PctChange5D, v.PctChange10D, v.PctChange20D
+	case repositories.StockPctChange:
+		change1D, change5D, change10D, change20D =
+			v.PctChange1D, v.PctChange5D, v.PctChange10D, v.PctChange20D
+	}
+	switch rankKey {
+	case MarketRank1D:
+		return change1D
+	case MarketRank5D:
+		return change5D
+	case MarketRank10D:
+		return change10D
+	case MarketRank20D:
+		return change20D
+	default:
+		return change1D
+	}
+}

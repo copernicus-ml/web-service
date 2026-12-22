@@ -125,6 +125,7 @@ type StockFeature struct {
 
 type StockPctChange struct {
 	Symbol       string  `parquet:"symbol"`
+	CompanyName  string  `parquet:"company_name"`
 	Date         string  `parquet:"date"`
 	SubIndustry  string  `parquet:"sub_industry"`
 	PctChange1D  float32 `parquet:"pct_change_1d"`

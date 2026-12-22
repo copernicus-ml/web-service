@@ -217,6 +217,7 @@ func (h *StockHandler) GetStocksPctChanges(ctx context.Context, symbols []string
 	return &response, nil
 }
 
+// THIS METHOD SHOULD BE REMOVED
 // GetMarketAnalysis get market analysis data
 func (h *StockHandler) GetMarketAnalysis(ctx context.Context, scope string) (any, error) {
 	funcLogger := h.logger.With("path", "internal/handlers/stock/GetMarketAnalysis")
