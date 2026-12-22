@@ -12,8 +12,7 @@ func SetupDataRoutes(
 	router *gin.Engine,
 	stockHandler *StockHandler,
 	marketHandler *MarketHandler, userStore UserStoreRepo) {
-	// storeGroup := router.Group("/data", SessionAuthMiddleware(userStore))
-	storeGroup := router.Group("/data")
+	storeGroup := router.Group("/data", SessionAuthMiddleware(userStore))
 
 	// /data/stock endpoints
 	{

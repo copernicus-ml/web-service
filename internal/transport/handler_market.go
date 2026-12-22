@@ -79,7 +79,7 @@ func (h *MarketHandler) GetRankBySubIndustry(
 		})
 	// create subindustry rank map
 	response := RankBySubIndustryResponse{}
-	for i := range kSubIndustries {
+	for i := range min(kSubIndustries, len(sortedData)) {
 		currSubIndustry := sortedData[i]
 		response[currSubIndustry.SubIndustry] = &SubIndustryWithStocks{
 			SubIndustry: currSubIndustry.SubIndustry,
