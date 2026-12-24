@@ -394,21 +394,15 @@ func toStockPctChangeResponse(
 	return response
 }
 
-type StockTrendingRecord struct {
-	Symbol      string  `json:"symbol"`
-	CompanyName string  `json:"company_name"`
-	PctChange1D float32 `json:"pct_change_1d"`
-}
-
-type StockTrendingResponse = []StockTrendingRecord
+type StockTrendingResponse = []StockPctChange
 
 func toStockTrendingResponse(raw []repositories.StockPctChange) *StockTrendingResponse {
 	response := make(StockTrendingResponse, len(raw))
 	for i, stockData := range raw {
-		response[i] = StockTrendingRecord{
+		response[i] = StockPctChange{
 			CompanyName: stockData.CompanyName,
 			Symbol:      stockData.Symbol,
-			PctChange1D: stockData.PctChange1D,
+			PctChange:   stockData.PctChange1D,
 		}
 	}
 	return &response
