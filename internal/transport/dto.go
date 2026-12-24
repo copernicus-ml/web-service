@@ -362,28 +362,32 @@ type StockPctChange struct {
 
 type RankBySubIndustryResponse []SubIndustryWithStocks
 
-type StockPctChangeResponse struct {
+type StockRankRecord struct {
 	Symbol       string  `json:"symbol"`
 	CompanyName  string  `json:"company_name"`
 	Sector       string  `json:"sector"`
-	Date         string  `json:"date"`
 	SubIndustry  string  `json:"sub_industry"`
-	PctChange1D  float32 `json:"pct_change_1d"`
-	PctChange5D  float32 `json:"pct_change_5d"`
-	PctChange10D float32 `json:"pct_change_10d"`
-	PctChange20D float32 `json:"pct_change_20d"`
+	PctChange1D  float32 `json:"pct_1d"`
+	PctChange5D  float32 `json:"pct_5d"`
+	PctChange10D float32 `json:"pct_10d"`
+	PctChange20D float32 `json:"pct_20d"`
 }
 
-func toStockPctChangeResponse(
+type StockRanksResponse struct {
+	Date   string            `json:"date"`
+	Stocks []StockRankRecord `json:"stocks"`
+}
+
+func toStockRanksResponse(
+	date string,
 	raw []repositories.StockPctChange,
-) []StockPctChangeResponse {
-	response := make([]StockPctChangeResponse, len(raw))
+) *StockRanksResponse {
+	response := &StockRanksResponse{Date: date, Stocks: make([]StockRankRecord, len(raw))}
 	for i, data := range raw {
-		response[i] = StockPctChangeResponse{
+		response.Stocks[i] = StockRankRecord{
 			Symbol:       data.Symbol,
 			CompanyName:  data.CompanyName,
 			Sector:       data.Sector,
-			Date:         data.Date,
 			SubIndustry:  data.SubIndustry,
 			PctChange1D:  data.PctChange1D,
 			PctChange5D:  data.PctChange5D,
@@ -406,28 +410,6 @@ func toStockTrendingResponse(raw []repositories.StockPctChange) *StockTrendingRe
 		}
 	}
 	return &response
-}
-
-type IndustryPctChangeResponse struct {
-	SubIndustry  string  `json:"sub_industry"`
-	PctChange1D  float32 `json:"pct_change_1d"`
-	PctChange5D  float32 `json:"pct_change_5d"`
-	PctChange10D float32 `json:"pct_change_10d"`
-	PctChange20D float32 `json:"pct_change_20d"`
-}
-
-func toIndustryPctChangeResponse(raw []repositories.IndustryPctChange) []IndustryPctChangeResponse {
-	response := make([]IndustryPctChangeResponse, len(raw))
-	for i, data := range raw {
-		response[i] = IndustryPctChangeResponse{
-			SubIndustry:  data.SubIndustry,
-			PctChange1D:  data.PctChange1D,
-			PctChange5D:  data.PctChange5D,
-			PctChange10D: data.PctChange10D,
-			PctChange20D: data.PctChange20D,
-		}
-	}
-	return response
 }
 
 // schemas for model dto

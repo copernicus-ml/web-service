@@ -14,9 +14,8 @@ import (
 const (
 	kSubIndustries = 10
 	KTrending      = 10
+	kStocks        = 50
 )
-
-// const stocksK = 50
 
 const marketHandlerPath = "internal/transport/handler_market/"
 
@@ -43,6 +42,51 @@ func NewMarketHandler(stockStore StockStoreRepo, logger *slog.Logger) *MarketHan
 		stockStore: stockStore,
 		logger:     logger,
 	}
+}
+
+func (h *MarketHandler) GetStockRanks(
+	ctx context.Context, rawRankKey string, rawRankMethod string,
+) (*StockRanksResponse, error) {
+	funcLogger := h.logger.With("path", marketHandlerPath+"GetStockRanks")
+	rankKey := strings.TrimSpace(strings.ToLower(rawRankKey))
+	if err := validateMarketRankBy(rankKey); err != nil {
+		funcLogger.Error("validate rank key", "error", err)
+		return nil, err
+	}
+	rankMethod := strings.TrimSpace(strings.ToLower(rawRankMethod))
+	if err := validateMarketRankMethod(rankMethod); err != nil {
+		funcLogger.Error("validate stock rank method", "error", err)
+		return nil, err
+	}
+	stocks, err := h.stockStore.ReadStockDayPctChanges(ctx)
+	if err != nil || len(stocks) == 0 {
+		funcLogger.Error("get stock ranks", "error", err)
+		return nil, err
+	}
+	sortedStocks := slices.SortedFunc(slices.Values(stocks),
+		func(a, b repositories.StockPctChange) int {
+			valA := getPctChangeVal(a, rankKey)
+			valB := getPctChangeVal(b, rankKey)
+			if rankMethod == RankMethodHighest {
+				return cmp.Compare(valB, valA)
+			}
+			return cmp.Compare(valA, valB)
+		},
+	)
+	// get stock data date
+	// it is very unlikely the first, last, and middle record have
+	// same wrong date
+	date := sortedStocks[0].Date
+	lastRecordDate := sortedStocks[len(sortedStocks)-1].Date
+	if date != lastRecordDate {
+		midIndex := int(len(sortedStocks) / 2)
+		midDate := sortedStocks[midIndex].Date
+		if midDate == lastRecordDate {
+			date = lastRecordDate
+		}
+	}
+	response := toStockRanksResponse(date, sortedStocks[:min(kStocks, len(sortedStocks))])
+	return response, nil
 }
 
 // GetRankBySubIndustry gets top/tail k industries with stocks in each industry

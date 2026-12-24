@@ -7,8 +7,6 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
-
-	"github.com/copernicus-ml/web-service/internal/repositories"
 )
 
 const (
@@ -217,36 +215,6 @@ func (h *StockHandler) GetStocksPctChanges(ctx context.Context, symbols []string
 		response[symbol] = pctChanges.PctChange1D
 	}
 	return &response, nil
-}
-
-// THIS METHOD SHOULD BE REMOVED
-// GetMarketAnalysis get market analysis data
-func (h *StockHandler) GetMarketAnalysis(ctx context.Context, scope string) (any, error) {
-	funcLogger := h.logger.With("path", "internal/handlers/stock/GetMarketAnalysis")
-	scope = strings.ToLower(scope)
-	var response any
-	var err error
-	switch scope {
-	case StockPct:
-		response, err = h.stockStore.ReadStockDayPctChanges(ctx)
-		if err == nil {
-			response = toStockPctChangeResponse(
-				response.([]repositories.StockPctChange))
-		}
-	case IndustryPct:
-		response, err = h.stockStore.ReadIndustryPctChanges(ctx)
-		if err == nil {
-			response = toIndustryPctChangeResponse(
-				response.([]repositories.IndustryPctChange))
-		}
-	default:
-		err = fmt.Errorf("failed to get market analysis: %q", scope)
-	}
-	if err != nil {
-		funcLogger.Error("get market data", "error", err)
-		return nil, err
-	}
-	return response, nil
 }
 
 func (h *StockHandler) ValidateSymbol(symbol string) error {
