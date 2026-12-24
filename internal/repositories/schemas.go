@@ -127,12 +127,12 @@ type StockPctChange struct {
 	Symbol       string  `parquet:"symbol"`
 	CompanyName  string  `parquet:"company_name"`
 	Date         string  `parquet:"date"`
+	Sector       string  `parquet:"sector"`
 	SubIndustry  string  `parquet:"sub_industry"`
 	PctChange1D  float32 `parquet:"pct_change_1d"`
 	PctChange5D  float32 `parquet:"pct_change_5d"`
 	PctChange10D float32 `parquet:"pct_change_10d"`
 	PctChange20D float32 `parquet:"pct_change_20d"`
-	PctChange60D float32 `parquet:"pct_change_60d"`
 }
 
 type StockPctChangeMap map[string]StockPctChange
@@ -143,7 +143,6 @@ type IndustryPctChange struct {
 	PctChange5D  float32 `parquet:"pct_change_5d"`
 	PctChange10D float32 `parquet:"pct_change_10d"`
 	PctChange20D float32 `parquet:"pct_change_20d"`
-	PctChange60D float32 `parquet:"pct_change_60d"`
 }
 
 // schemas for model store

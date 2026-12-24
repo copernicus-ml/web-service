@@ -262,7 +262,6 @@ func TestGetMarketAnalysis(t *testing.T) {
 					mockStore.On(
 						"ReadStockDayPctChanges", mock.Anything,
 					).Return(mockStockPctChanges, nil).Once()
-					mockStore.On("GetStockList").Return(mockStockInfos).Once()
 				}
 				if tt.scope == IndustryPct {
 					mockStore.On(

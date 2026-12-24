@@ -56,7 +56,8 @@ func SetupDataRoutes(
 	// /data/stocks endpoints
 	{
 		stocksGroup := storeGroup.Group("/stocks")
-		// get stocks pct changes
+		// get stocks pct changes (this will be used in the watch list in the future)
+		// so keep it here temporarily
 		stocksGroup.GET("/changes", func(c *gin.Context) {
 			symbolsStr := c.Query("symbols")
 			parsedSymbols := utils.ParseSymbols(symbolsStr)
@@ -119,6 +120,16 @@ func SetupDataRoutes(
 				return
 			}
 			OK(c, analysis)
+		})
+
+		// get day trending stocks
+		marketGroup.GET("/trending", func(c *gin.Context) {
+			trendingStocks, err := stockHandler.GetDayTrendingStocks(c.Request.Context())
+			if err != nil {
+				Fail(c, http.StatusInternalServerError, "failed to get day trending list")
+				return
+			}
+			OK(c, trendingStocks)
 		})
 
 		marketGroup.GET("/ranks", func(c *gin.Context) {

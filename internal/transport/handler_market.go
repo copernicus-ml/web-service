@@ -11,7 +11,10 @@ import (
 	"github.com/copernicus-ml/web-service/internal/repositories"
 )
 
-const kSubIndustries = 10
+const (
+	kSubIndustries = 10
+	KTrending      = 10
+)
 
 // const stocksK = 50
 
@@ -109,6 +112,27 @@ func (h *MarketHandler) GetRankBySubIndustry(
 		}
 		return cmp.Compare(a.PctChange, b.PctChange)
 	})
+	return response, nil
+}
+
+// GetDayTrendingStocks get stocks with top 1day pct change
+func (h *StockHandler) GetDayTrendingStocks(ctx context.Context) (
+	*StockTrendingResponse, error,
+) {
+	funcLogger := h.logger.With("path", "internal/handlers/stock/GetDayTrendingStocks")
+	pctChanges, err := h.stockStore.ReadStockDayPctChanges(ctx)
+	if err != nil {
+		funcLogger.Error("failed to get stocks pct changes", "error", err)
+		return nil, err
+	}
+	sortedPctChanges := slices.SortedFunc(
+		slices.Values(pctChanges),
+		func(a, b repositories.StockPctChange) int {
+			return cmp.Compare(b.PctChange1D, a.PctChange1D)
+		},
+	)
+	topKStocks := sortedPctChanges[:min(KTrending, len(sortedPctChanges))]
+	response := toStockTrendingResponse(topKStocks)
 	return response, nil
 }
 

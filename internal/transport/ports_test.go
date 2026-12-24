@@ -235,7 +235,6 @@ var mockStockPctChanges = []repositories.StockPctChange{
 		PctChange5D:  3.50,
 		PctChange10D: 5.75,
 		PctChange20D: 8.25,
-		PctChange60D: 12.50,
 	},
 	{
 		Symbol:       "MSFT",
@@ -245,7 +244,6 @@ var mockStockPctChanges = []repositories.StockPctChange{
 		PctChange5D:  1.80,
 		PctChange10D: 4.20,
 		PctChange20D: 6.10,
-		PctChange60D: 10.30,
 	},
 }
 
@@ -256,7 +254,6 @@ var mockIndustryPctChanges = []repositories.IndustryPctChange{
 		PctChange5D:  2.65,
 		PctChange10D: 4.95,
 		PctChange20D: 7.35,
-		PctChange60D: 11.40,
 	},
 	{
 		SubIndustry:  "Systems Software",
@@ -264,7 +261,6 @@ var mockIndustryPctChanges = []repositories.IndustryPctChange{
 		PctChange5D:  1.15,
 		PctChange10D: 3.85,
 		PctChange20D: 5.80,
-		PctChange60D: 9.90,
 	},
 }
 

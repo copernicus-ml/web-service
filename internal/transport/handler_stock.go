@@ -11,7 +11,9 @@ import (
 	"github.com/copernicus-ml/web-service/internal/repositories"
 )
 
-const approxDaysPerYear int = 252
+const (
+	approxDaysPerYear = 252
+)
 
 const (
 	// feature params
@@ -228,9 +230,8 @@ func (h *StockHandler) GetMarketAnalysis(ctx context.Context, scope string) (any
 	case StockPct:
 		response, err = h.stockStore.ReadStockDayPctChanges(ctx)
 		if err == nil {
-			stockList := h.stockStore.GetStockList()
 			response = toStockPctChangeResponse(
-				response.([]repositories.StockPctChange), stockList)
+				response.([]repositories.StockPctChange))
 		}
 	case IndustryPct:
 		response, err = h.stockStore.ReadIndustryPctChanges(ctx)
