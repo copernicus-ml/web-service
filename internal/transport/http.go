@@ -107,20 +107,6 @@ func SetupDataRoutes(
 	// /data/market endpoints
 	{
 		marketGroup := storeGroup.Group("/market")
-		// get market pct change analysis
-		marketGroup.GET("/analysis", func(c *gin.Context) {
-			scope := c.Query("scope")
-			if err := stockHandler.ValidateMarket(scope); err != nil {
-				Fail(c, http.StatusBadRequest, err.Error())
-				return
-			}
-			analysis, err := stockHandler.GetMarketAnalysis(c.Request.Context(), scope)
-			if err != nil {
-				Fail(c, http.StatusInternalServerError, err.Error())
-				return
-			}
-			OK(c, analysis)
-		})
 
 		// get day trending stocks
 		marketGroup.GET("/trending", func(c *gin.Context) {
@@ -132,10 +118,26 @@ func SetupDataRoutes(
 			OK(c, trendingStocks)
 		})
 
-		marketGroup.GET("/ranks", func(c *gin.Context) {
+		marketGroup.GET("/ranks/subindustry", func(c *gin.Context) {
 			method := c.Query("method")
 			rankkey := c.Query("rankkey")
 			response, err := marketHandler.GetRankBySubIndustry(
+				c.Request.Context(), rankkey, method)
+			if err != nil {
+				if errors.Is(err, ErrorInvalidQuery) {
+					Fail(c, http.StatusBadRequest, err.Error())
+					return
+				}
+				Fail(c, http.StatusInternalServerError, err.Error())
+				return
+			}
+			OK(c, response)
+		})
+
+		marketGroup.GET("/ranks/stocks", func(c *gin.Context) {
+			method := c.Query("method")
+			rankkey := c.Query("rankkey")
+			response, err := marketHandler.GetStockRanks(
 				c.Request.Context(), rankkey, method)
 			if err != nil {
 				if errors.Is(err, ErrorInvalidQuery) {
