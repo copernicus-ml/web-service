@@ -59,7 +59,7 @@ func (h *MarketHandler) GetStockRanks(
 		return nil, err
 	}
 	stocks, err := h.stockStore.ReadStockDayPctChanges(ctx)
-	if err != nil || len(stocks) == 0 {
+	if err != nil {
 		funcLogger.Error("get stock ranks", "error", err)
 		return nil, err
 	}
