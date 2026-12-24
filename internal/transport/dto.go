@@ -365,33 +365,53 @@ type RankBySubIndustryResponse []SubIndustryWithStocks
 type StockPctChangeResponse struct {
 	Symbol       string  `json:"symbol"`
 	CompanyName  string  `json:"company_name"`
+	Sector       string  `json:"sector"`
 	Date         string  `json:"date"`
 	SubIndustry  string  `json:"sub_industry"`
 	PctChange1D  float32 `json:"pct_change_1d"`
 	PctChange5D  float32 `json:"pct_change_5d"`
 	PctChange10D float32 `json:"pct_change_10d"`
 	PctChange20D float32 `json:"pct_change_20d"`
-	PctChange60D float32 `json:"pct_change_60d"`
 }
 
 func toStockPctChangeResponse(
 	raw []repositories.StockPctChange,
-	stockInfo map[string]repositories.StockInfo) []StockPctChangeResponse {
+) []StockPctChangeResponse {
 	response := make([]StockPctChangeResponse, len(raw))
 	for i, data := range raw {
 		response[i] = StockPctChangeResponse{
 			Symbol:       data.Symbol,
-			CompanyName:  stockInfo[data.Symbol].CompanyName,
+			CompanyName:  data.CompanyName,
+			Sector:       data.Sector,
 			Date:         data.Date,
 			SubIndustry:  data.SubIndustry,
 			PctChange1D:  data.PctChange1D,
 			PctChange5D:  data.PctChange5D,
 			PctChange10D: data.PctChange10D,
 			PctChange20D: data.PctChange20D,
-			PctChange60D: data.PctChange60D,
 		}
 	}
 	return response
+}
+
+type StockTrendingRecord struct {
+	Symbol      string  `json:"symbol"`
+	CompanyName string  `json:"company_name"`
+	PctChange1D float32 `json:"pct_change_1d"`
+}
+
+type StockTrendingResponse = []StockTrendingRecord
+
+func toStockTrendingResponse(raw []repositories.StockPctChange) *StockTrendingResponse {
+	response := make(StockTrendingResponse, len(raw))
+	for i, stockData := range raw {
+		response[i] = StockTrendingRecord{
+			CompanyName: stockData.CompanyName,
+			Symbol:      stockData.Symbol,
+			PctChange1D: stockData.PctChange1D,
+		}
+	}
+	return &response
 }
 
 type IndustryPctChangeResponse struct {
@@ -400,7 +420,6 @@ type IndustryPctChangeResponse struct {
 	PctChange5D  float32 `json:"pct_change_5d"`
 	PctChange10D float32 `json:"pct_change_10d"`
 	PctChange20D float32 `json:"pct_change_20d"`
-	PctChange60D float32 `json:"pct_change_60d"`
 }
 
 func toIndustryPctChangeResponse(raw []repositories.IndustryPctChange) []IndustryPctChangeResponse {
@@ -412,7 +431,6 @@ func toIndustryPctChangeResponse(raw []repositories.IndustryPctChange) []Industr
 			PctChange5D:  data.PctChange5D,
 			PctChange10D: data.PctChange10D,
 			PctChange20D: data.PctChange20D,
-			PctChange60D: data.PctChange60D,
 		}
 	}
 	return response
