@@ -16,7 +16,20 @@ type SessionCustomClaims struct {
 	Role string `json:"role"`
 }
 
-func SessionAuthMiddleware(userStore UserStoreRepo) gin.HandlerFunc {
+type AuthMiddleware struct {
+	userStore         UserStoreRepo
+	internalAccessKey string
+}
+
+func NewAuthMiddleware(userStore UserStoreRepo) *AuthMiddleware {
+	internalAccessKey := os.Getenv("INTERNAL_ACCESS_KEY")
+	return &AuthMiddleware{
+		userStore:         userStore,
+		internalAccessKey: internalAccessKey,
+	}
+}
+
+func (m *AuthMiddleware) SessionAuthMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		claims, ok := clerk.SessionClaimsFromContext(c.Request.Context())
 		if !ok {
@@ -25,7 +38,7 @@ func SessionAuthMiddleware(userStore UserStoreRepo) gin.HandlerFunc {
 			return
 		}
 		clerkUserID := claims.Subject
-		err := userStore.ValidateUser(c.Request.Context(), clerkUserID)
+		userID, err := m.userStore.ValidateUser(c.Request.Context(), clerkUserID)
 		if errors.Is(err, repositories.ErrorSuspended) {
 			Fail(c, http.StatusUnauthorized, "user account suspended")
 			c.Abort()
@@ -52,14 +65,15 @@ func SessionAuthMiddleware(userStore UserStoreRepo) gin.HandlerFunc {
 			c.Abort()
 			return
 		}
+		c.Set(contextUserIDKey, userID)
 		c.Next()
 	}
 }
 
-func InternalServiceMiddleware() gin.HandlerFunc {
+func (m *AuthMiddleware) InternalServiceMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		providedKey := c.GetHeader("X-Internal-Access-Key")
-		expectedKey := os.Getenv("INTERNAL_ACCESS_KEY")
+		expectedKey := m.internalAccessKey
 		if expectedKey == "" ||
 			subtle.ConstantTimeCompare([]byte(providedKey), []byte(expectedKey)) != 1 {
 			Fail(c, http.StatusUnauthorized, "unauthorized request")

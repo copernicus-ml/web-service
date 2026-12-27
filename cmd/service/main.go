@@ -83,13 +83,18 @@ func main() {
 	modelStore := repositories.NewModelStore(ctx, logger)
 	userStore := repositories.NewUserStore(ctx, logger)
 
-	// init handlers
+	// init handlers and middlewares
 	stockHandler := transport.NewStockStoreHandler(stockStore, logger)
+	userHandler := transport.NewUserHandler(userStore, stockStore, logger)
 	modelHandler := transport.NewModelHandler(modelStore, logger)
 	marketHandler := transport.NewMarketHandler(stockStore, logger)
-	transport.SetupDataRoutes(router, stockHandler, marketHandler, userStore)
-	transport.SetupModelRoutes(router, modelHandler, userStore)
-	transport.SetupInternalRoutes(router, stockHandler, modelHandler)
+	authMiddleware := transport.NewAuthMiddleware(userStore)
+
+	// setup routes
+	transport.SetupDataRoutes(router, stockHandler, marketHandler, authMiddleware)
+	transport.SetupModelRoutes(router, modelHandler, authMiddleware)
+	transport.SetupInternalRoutes(router, stockHandler, modelHandler, authMiddleware)
+	transport.SetupUserRoutes(router, userHandler, authMiddleware)
 
 	protectedRouter := clerkhttp.WithHeaderAuthorization(
 		clerkhttp.AuthorizedPartyMatches(origins...),

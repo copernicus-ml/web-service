@@ -252,3 +252,8 @@ type User struct {
 	CreatedAt   int64      `json:"created_at"`
 	UpdatedAt   int64      `json:"updated_at"`
 }
+
+type WatchlistItem struct {
+	Symbol    string `json:"symbol"`
+	CreatedAt int64  `json:"created_at"`
+}
