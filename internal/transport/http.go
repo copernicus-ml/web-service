@@ -11,8 +11,9 @@ import (
 func SetupDataRoutes(
 	router *gin.Engine,
 	stockHandler *StockHandler,
-	marketHandler *MarketHandler, userStore UserStoreRepo) {
-	storeGroup := router.Group("/data", SessionAuthMiddleware(userStore))
+	marketHandler *MarketHandler,
+	authMiddleware *AuthMiddleware) {
+	storeGroup := router.Group("/data", authMiddleware.SessionAuthMiddleware())
 
 	// /data/stock endpoints
 	{
@@ -153,8 +154,8 @@ func SetupDataRoutes(
 }
 
 func SetupModelRoutes(
-	router *gin.Engine, modelHandler *ModelHandler, userStore UserStoreRepo) {
-	modelGroup := router.Group("/model", SessionAuthMiddleware(userStore))
+	router *gin.Engine, modelHandler *ModelHandler, authMiddleware *AuthMiddleware) {
+	modelGroup := router.Group("/model", authMiddleware.SessionAuthMiddleware())
 
 	// model/info
 	modelGroup.GET("/info", func(c *gin.Context) {
@@ -237,8 +238,59 @@ func SetupModelRoutes(
 	})
 }
 
-func SetupInternalRoutes(router *gin.Engine, stockHandler *StockHandler, modelHandler *ModelHandler) {
-	internalGroup := router.Group("/internal", InternalServiceMiddleware())
+func SetupUserRoutes(router *gin.Engine, userHandler *UserHandler, authMiddleware *AuthMiddleware) {
+	userGroup := router.Group("/user", authMiddleware.SessionAuthMiddleware())
+
+	// POST user/watchlist
+	type AddToWatchlistInput struct {
+		Symbol string `json:"symbol" binding:"required"`
+	}
+	userGroup.POST("/watchlist", func(c *gin.Context) {
+		userID, exists := c.Get(contextUserIDKey)
+		if !exists {
+			Fail(c, http.StatusUnauthorized, "invalid user id")
+			return
+		}
+		var input AddToWatchlistInput
+		if err := c.ShouldBindJSON(&input); err != nil {
+			Fail(c, http.StatusBadRequest, err.Error())
+			return
+		}
+		err := userHandler.AddSymbolToWatchlist(
+			c.Request.Context(), userID.(string), input.Symbol)
+		if err != nil {
+			if errors.Is(err, ErrorInvalidParam) {
+				Fail(c, http.StatusUnprocessableEntity, err.Error())
+				return
+			}
+			Fail(c, http.StatusInternalServerError, err.Error())
+			return
+		}
+		OK(c, "success")
+	})
+
+	userGroup.GET("/watchlist", func(c *gin.Context) {
+		userID, exists := c.Get(contextUserIDKey)
+		if !exists {
+			Fail(c, http.StatusUnauthorized, "invalid user id")
+			return
+		}
+		response, err := userHandler.GetUserWatchlist(c.Request.Context(), userID.(string))
+		if err != nil {
+			Fail(c, http.StatusInternalServerError, err.Error())
+			return
+		}
+		OK(c, response)
+	})
+}
+
+func SetupInternalRoutes(
+	router *gin.Engine,
+	stockHandler *StockHandler,
+	modelHandler *ModelHandler,
+	authMiddleware *AuthMiddleware,
+) {
+	internalGroup := router.Group("/internal", authMiddleware.InternalServiceMiddleware())
 	internalGroup.GET("/reset-cache", func(c *gin.Context) {
 		stockMessage := stockHandler.InvalidateCache()
 		modelMessage := modelHandler.InvalidateCache()

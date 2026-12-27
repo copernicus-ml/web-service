@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/copernicus-ml/web-service/internal/utils"
 	"github.com/google/uuid"
 	"golang.org/x/time/rate"
 )
@@ -53,7 +54,9 @@ func NewUserStore(ctx context.Context, logger *slog.Logger) *UserStore {
 	}
 }
 
-func (s *UserStore) ValidateUser(ctx context.Context, clerkUserID string) error {
+// handles user authentication
+
+func (s *UserStore) ValidateUser(ctx context.Context, clerkUserID string) (string, error) {
 	funcLogger := s.logger.With("path", userStorePath+"ValidateUser")
 	// check cache
 	cachedUser, userFound := s.cachedUsers.Get(clerkUserID)
@@ -61,36 +64,36 @@ func (s *UserStore) ValidateUser(ctx context.Context, clerkUserID string) error 
 	if userFound && time.Now().Before(cachedUser.ExpiresAt) {
 		if !s.checkUserStatus(&cachedUser.User) {
 			funcLogger.Warn("user suspended", "clerk_user_id", cachedUser.User.ClerkUserID)
-			return ErrorSuspended
+			return "", ErrorSuspended
 		}
 		allowed := s.checkRateLimit(clerkUserID)
 		if !allowed {
 			funcLogger.Warn("request rate limit exceeded", "clerk_user_id", cachedUser.User.ClerkUserID)
-			return ErrorRateLimit
+			return "", ErrorRateLimit
 		}
-		return nil
+		return cachedUser.User.ID, nil
 	}
 	// otherwise, query user again
 	user, err := s.QueryUser(ctx, clerkUserID)
 	if errors.Is(err, ErrorNotFound) {
 		newUser, createErr := s.CreateUser(ctx, clerkUserID)
 		if createErr != nil {
-			return fmt.Errorf("%w, %w", ErrorServer, createErr)
+			return "", fmt.Errorf("%w, %w", ErrorServer, createErr)
 		}
 		user = newUser
 	} else if err != nil {
-		return fmt.Errorf("%w, %w", ErrorServer, err)
+		return "", fmt.Errorf("%w, %w", ErrorServer, err)
 	}
 	s.updateUserCache(clerkUserID, user)
 	if !s.checkUserStatus(user) {
 		funcLogger.Warn("user suspended", "clerk_user_id", user.ClerkUserID)
-		return ErrorSuspended
+		return "", ErrorSuspended
 	}
 	if !s.checkRateLimit(clerkUserID) {
 		funcLogger.Warn("request rate limit exceeded", "clerk_user_id", user.ClerkUserID)
-		return ErrorRateLimit
+		return "", ErrorRateLimit
 	}
-	return nil
+	return user.ID, nil
 }
 
 func (s *UserStore) QueryUser(ctx context.Context, clerkUserID string) (*User, error) {
@@ -146,6 +149,52 @@ func (s *UserStore) CreateUser(ctx context.Context, clerkUserID string) (*User, 
 	}
 	return &response.Results[0], nil
 }
+
+// handles the watchlist
+
+// AddToUserWatchlist add a symbol to the user's stock watchlist
+// the userID should come from auth middleware context
+func (s *UserStore) AddToUserWatchlist(
+	ctx context.Context, userID string, symbol string) error {
+	funcLogger := utils.SetFuncLogger(s.logger, userStorePath, "AddToUserWatchlist")
+	const addToWatchlistSQL = `
+	INSERT INTO user_watchlist_items (user_id, symbol)
+	VALUES (?, ?)
+	ON CONFLICT (user_id, symbol) DO NOTHING;`
+
+	_, err := s.d1.Query(ctx, addToWatchlistSQL, userID, symbol)
+	if err != nil {
+		funcLogger.Error("add to watchlist", "error", err)
+		return fmt.Errorf("add to watchlist: %w", err)
+	}
+	return nil
+}
+
+// GetUserWatchlist read the user's full stock watchlist
+// the userID should come from auth middleware context
+func (s *UserStore) GetUserWatchlist(
+	ctx context.Context, userID string) ([]WatchlistItem, error) {
+	funcLogger := utils.SetFuncLogger(s.logger, userStorePath, "GetUserWatchlist")
+	const getUserWatchlist = `
+	SELECT symbol, created_at
+	FROM user_watchlist_items
+	WHERE user_id = ?`
+	result, err := s.d1.Query(ctx, getUserWatchlist, userID)
+	if err != nil {
+		funcLogger.Error("get user watchlist", "error", err)
+		return nil, fmt.Errorf("get user watchlist: %w", err)
+	}
+	var userWatchlistResponse struct {
+		Results []WatchlistItem `json:"results"`
+	}
+	if err = json.Unmarshal([]byte(result.JSON.RawJSON()), &userWatchlistResponse); err != nil {
+		funcLogger.Error("decode get user watchlist response", "error", err)
+		return nil, fmt.Errorf("decode get user watchlist response: %w", err)
+	}
+	return userWatchlistResponse.Results, nil
+}
+
+// internal methods
 
 func (s *UserStore) checkUserStatus(user *User) bool {
 	if user.Status == StatusSuspended {

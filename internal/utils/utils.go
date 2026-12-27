@@ -47,3 +47,7 @@ func ParseSymbols(symbolsStr string) []string {
 	}
 	return parsedSymbols
 }
+
+func SetFuncLogger(logger *slog.Logger, file string, funcName string) *slog.Logger {
+	return logger.With("path", file+funcName)
+}

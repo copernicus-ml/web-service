@@ -544,3 +544,12 @@ func toPredictionsResponse(raw repositories.Predictions) PredictionsResponse {
 	}
 	return response
 }
+
+// ========== user dto ==========
+type WatchlistRecord struct {
+	Symbol    string  `json:"symbol"`
+	CreatedAt int64   `json:"created_at"`
+	Pct       float32 `json:"pct"`
+}
+
+type GetUserWatchlistResponse = []WatchlistRecord

@@ -10,6 +10,8 @@ import (
 var (
 	ErrorInvalidParam = errors.New("invalid parameter")
 	ErrorInvalidQuery = errors.New("invalid query")
+
+	contextUserIDKey = "user_id"
 )
 
 type StockStoreRepo interface {
@@ -34,5 +36,7 @@ type ModelStoreRepo interface {
 }
 
 type UserStoreRepo interface {
-	ValidateUser(ctx context.Context, clerkUserID string) error
+	ValidateUser(ctx context.Context, clerkUserID string) (string, error)
+	AddToUserWatchlist(ctx context.Context, userID string, symbol string) error
+	GetUserWatchlist(ctx context.Context, userID string) ([]repositories.WatchlistItem, error)
 }
