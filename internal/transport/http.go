@@ -273,7 +273,7 @@ func SetupUserRoutes(router *gin.Engine, userHandler *UserHandler, authMiddlewar
 			Fail(c, http.StatusBadRequest, err.Error())
 			return
 		}
-		err := userHandler.AddSymbolToWatchlist(
+		response, err := userHandler.AddSymbolToWatchlist(
 			c.Request.Context(), userID.(string), input.Symbol)
 		if err != nil {
 			if errors.Is(err, ErrorInvalidParam) {
@@ -283,7 +283,7 @@ func SetupUserRoutes(router *gin.Engine, userHandler *UserHandler, authMiddlewar
 			Fail(c, http.StatusInternalServerError, err.Error())
 			return
 		}
-		OK(c, "add success")
+		OK(c, response)
 	})
 
 	// DELETE /user/watchlist
@@ -300,7 +300,7 @@ func SetupUserRoutes(router *gin.Engine, userHandler *UserHandler, authMiddlewar
 			Fail(c, http.StatusInternalServerError, err.Error())
 			return
 		}
-		OK(c, "delete success")
+		OK(c, symbol)
 	})
 
 }

@@ -27,17 +27,35 @@ func NewUserHandler(
 }
 
 func (h *UserHandler) AddSymbolToWatchlist(
-	ctx context.Context, userID string, rawSymbol string) error {
+	ctx context.Context, userID string, rawSymbol string) (*WatchlistRecord, error) {
 	symbol := strings.ToUpper(rawSymbol)
 	if success := h.stockStore.ValidateSymbol(symbol); !success {
-		return fmt.Errorf("%w. invalid symbol: %q", ErrorInvalidParam, rawSymbol)
+		return nil, fmt.Errorf("%w. invalid symbol: %q", ErrorInvalidParam, rawSymbol)
 	}
 	funcLogger := utils.SetFuncLogger(h.logger, userHandlerPath, "AddSymbolToWatchlis")
-	if err := h.userStore.AddToUserWatchlist(ctx, userID, symbol); err != nil {
+
+	watchlistItem, err := h.userStore.AddToUserWatchlist(ctx, userID, symbol)
+	if err != nil {
 		funcLogger.Error("add to user watchlist", "error", err)
-		return err
+		return nil, err
 	}
-	return nil
+	// when the item is already in the list, we got nil and skip the
+	// pct change fetching step
+	if watchlistItem == nil {
+		return nil, nil
+	}
+	// get stock day changes map
+	pctChangesMap, err := h.stockStore.ReadStockPctChangesMap(ctx)
+	if err != nil {
+		funcLogger.Error("get stocks pct change map", "error", err)
+		return nil, err
+	}
+	stockPctChanges := pctChangesMap[watchlistItem.Symbol]
+	return &WatchlistRecord{
+		Symbol:    watchlistItem.Symbol,
+		CreatedAt: watchlistItem.CreatedAt,
+		Pct:       stockPctChanges.PctChange1D,
+	}, nil
 }
 
 func (h *UserHandler) RemoveSymbolFromWatchlist(
