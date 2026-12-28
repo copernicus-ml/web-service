@@ -241,7 +241,24 @@ func SetupModelRoutes(
 func SetupUserRoutes(router *gin.Engine, userHandler *UserHandler, authMiddleware *AuthMiddleware) {
 	userGroup := router.Group("/user", authMiddleware.SessionAuthMiddleware())
 
-	// POST user/watchlist
+	// GET /user/watchlist
+	// get user's watchlist
+	userGroup.GET("/watchlist", func(c *gin.Context) {
+		userID, exists := c.Get(contextUserIDKey)
+		if !exists {
+			Fail(c, http.StatusUnauthorized, "invalid user id")
+			return
+		}
+		response, err := userHandler.GetUserWatchlist(c.Request.Context(), userID.(string))
+		if err != nil {
+			Fail(c, http.StatusInternalServerError, err.Error())
+			return
+		}
+		OK(c, response)
+	})
+
+	// POST /user/watchlist
+	// add one symbol to user's watchlist
 	type AddToWatchlistInput struct {
 		Symbol string `json:"symbol" binding:"required"`
 	}
@@ -266,22 +283,30 @@ func SetupUserRoutes(router *gin.Engine, userHandler *UserHandler, authMiddlewar
 			Fail(c, http.StatusInternalServerError, err.Error())
 			return
 		}
-		OK(c, "success")
+		OK(c, "add success")
 	})
 
-	userGroup.GET("/watchlist", func(c *gin.Context) {
+	// DELETE /user/watchlist
+	userGroup.DELETE("/watchlist", func(c *gin.Context) {
 		userID, exists := c.Get(contextUserIDKey)
 		if !exists {
 			Fail(c, http.StatusUnauthorized, "invalid user id")
 			return
 		}
-		response, err := userHandler.GetUserWatchlist(c.Request.Context(), userID.(string))
+		symbol := c.Query("symbol")
+		err := userHandler.RemoveSymbolFromWatchlist(
+			c.Request.Context(), userID.(string), symbol)
 		if err != nil {
+			if errors.Is(err, ErrorInvalidParam) {
+				Fail(c, http.StatusUnprocessableEntity, err.Error())
+				return
+			}
 			Fail(c, http.StatusInternalServerError, err.Error())
 			return
 		}
-		OK(c, response)
+		OK(c, "delete success")
 	})
+
 }
 
 func SetupInternalRoutes(
