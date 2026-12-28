@@ -297,10 +297,6 @@ func SetupUserRoutes(router *gin.Engine, userHandler *UserHandler, authMiddlewar
 		err := userHandler.RemoveSymbolFromWatchlist(
 			c.Request.Context(), userID.(string), symbol)
 		if err != nil {
-			if errors.Is(err, ErrorInvalidParam) {
-				Fail(c, http.StatusUnprocessableEntity, err.Error())
-				return
-			}
 			Fail(c, http.StatusInternalServerError, err.Error())
 			return
 		}

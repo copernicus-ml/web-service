@@ -43,9 +43,6 @@ func (h *UserHandler) AddSymbolToWatchlist(
 func (h *UserHandler) RemoveSymbolFromWatchlist(
 	ctx context.Context, userID string, rawSymbol string) error {
 	symbol := strings.ToUpper(rawSymbol)
-	if success := h.stockStore.ValidateSymbol(symbol); !success {
-		return fmt.Errorf("%w. invalid symbol: %q", ErrorInvalidParam, rawSymbol)
-	}
 	funcLogger := utils.SetFuncLogger(h.logger, userHandlerPath, "RemoveSymbolFromWatchlist")
 	if err := h.userStore.RemoveFromUserWatchlist(ctx, userID, symbol); err != nil {
 		funcLogger.Error(
