@@ -170,6 +170,28 @@ func (s *UserStore) AddToUserWatchlist(
 	return nil
 }
 
+// RemoveFromUserWatchlist remove a symbol from user's watchlist
+// the userID comes from auth middleware, it is user_id not clerk_user_id
+func (s *UserStore) RemoveFromUserWatchlist(
+	ctx context.Context, userID string, symbol string) error {
+	funcLogger := utils.SetFuncLogger(s.logger, userStorePath, "RemoveFromUserWatchlist")
+	const removeFromWatchlistSQL = `
+	DELETE FROM user_watchlist_items
+	WHERE user_id = ? AND symbol = ?`
+
+	_, err := s.d1.Query(ctx, removeFromWatchlistSQL, userID, symbol)
+	if err != nil {
+		funcLogger.Error(
+			"remove from watchlist",
+			"user_id", userID,
+			"symbol", symbol,
+			"error", err,
+		)
+		return fmt.Errorf("remove from watchlist: %w", err)
+	}
+	return nil
+}
+
 // GetUserWatchlist read the user's full stock watchlist
 // the userID should come from auth middleware context
 func (s *UserStore) GetUserWatchlist(
@@ -181,7 +203,10 @@ func (s *UserStore) GetUserWatchlist(
 	WHERE user_id = ?`
 	result, err := s.d1.Query(ctx, getUserWatchlist, userID)
 	if err != nil {
-		funcLogger.Error("get user watchlist", "error", err)
+		funcLogger.Error("get user watchlist",
+			"user_id", userID,
+			"error", err,
+		)
 		return nil, fmt.Errorf("get user watchlist: %w", err)
 	}
 	var userWatchlistResponse struct {
