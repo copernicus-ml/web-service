@@ -155,19 +155,28 @@ func (s *UserStore) CreateUser(ctx context.Context, clerkUserID string) (*User, 
 // AddToUserWatchlist add a symbol to the user's stock watchlist
 // the userID should come from auth middleware context
 func (s *UserStore) AddToUserWatchlist(
-	ctx context.Context, userID string, symbol string) error {
+	ctx context.Context, userID string, symbol string) (*WatchlistItem, error) {
 	funcLogger := utils.SetFuncLogger(s.logger, userStorePath, "AddToUserWatchlist")
 	const addToWatchlistSQL = `
 	INSERT INTO user_watchlist_items (user_id, symbol)
 	VALUES (?, ?)
-	ON CONFLICT (user_id, symbol) DO NOTHING;`
+	ON CONFLICT (user_id, symbol) DO NOTHING
+	RETURNING symbol, created_at`
 
-	_, err := s.d1.Query(ctx, addToWatchlistSQL, userID, symbol)
+	result, err := s.d1.Query(ctx, addToWatchlistSQL, userID, symbol)
 	if err != nil {
 		funcLogger.Error("add to watchlist", "error", err)
-		return fmt.Errorf("add to watchlist: %w", err)
+		return nil, fmt.Errorf("add to watchlist: %w", err)
 	}
-	return nil
+	var queryResponse WatchlistQueryResponse
+	if err := json.Unmarshal([]byte(result.JSON.RawJSON()), &queryResponse); err != nil {
+		funcLogger.Error("decode get user watchlist response", "error", err)
+		return nil, fmt.Errorf("decode get user watchlist response: %w", err)
+	}
+	if len(queryResponse.Results) == 0 {
+		return nil, nil
+	}
+	return &queryResponse.Results[0], nil
 }
 
 // RemoveFromUserWatchlist remove a symbol from user's watchlist
@@ -209,9 +218,7 @@ func (s *UserStore) GetUserWatchlist(
 		)
 		return nil, fmt.Errorf("get user watchlist: %w", err)
 	}
-	var userWatchlistResponse struct {
-		Results []WatchlistItem `json:"results"`
-	}
+	var userWatchlistResponse WatchlistQueryResponse
 	if err = json.Unmarshal([]byte(result.JSON.RawJSON()), &userWatchlistResponse); err != nil {
 		funcLogger.Error("decode get user watchlist response", "error", err)
 		return nil, fmt.Errorf("decode get user watchlist response: %w", err)
@@ -237,7 +244,7 @@ func (s *UserStore) updateUserCache(clerkUserID string, user *User) {
 func (s *UserStore) checkRateLimit(clerkUserID string) bool {
 	limiter, found := s.rateLimiters.Get(clerkUserID)
 	if !found {
-		userLimiter := rate.NewLimiter(20, 100)
+		userLimiter := rate.NewLimiter(10, 30)
 		limiter = s.rateLimiters.Put(clerkUserID, userLimiter, false)
 	}
 	return limiter.Allow()

@@ -257,3 +257,7 @@ type WatchlistItem struct {
 	Symbol    string `json:"symbol"`
 	CreatedAt int64  `json:"created_at"`
 }
+
+type WatchlistQueryResponse struct {
+	Results []WatchlistItem `json:"results"`
+}

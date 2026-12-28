@@ -37,7 +37,7 @@ type ModelStoreRepo interface {
 
 type UserStoreRepo interface {
 	ValidateUser(ctx context.Context, clerkUserID string) (string, error)
-	AddToUserWatchlist(ctx context.Context, userID string, symbol string) error
+	AddToUserWatchlist(ctx context.Context, userID string, symbol string) (*repositories.WatchlistItem, error)
 	GetUserWatchlist(ctx context.Context, userID string) ([]repositories.WatchlistItem, error)
 	RemoveFromUserWatchlist(ctx context.Context, userID string, symbol string) error
 }
